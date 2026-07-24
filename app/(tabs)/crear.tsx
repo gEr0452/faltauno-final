@@ -4,6 +4,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +14,9 @@ import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { API_URL } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
+import MapaSelector from "../../components/mapa-selector";
+
+const POSICIONES = ["arquero", "defensor", "mediocampista", "delantero"] as const;
 
 export default function Formulario() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -21,6 +25,9 @@ export default function Formulario() {
   const [fecha, setFecha] = useState(new Date());
   const [hora, setHora] = useState(new Date());
   const [jugadoresFaltantes, setJugadoresFaltantes] = useState("");
+  const [posicionFaltante, setPosicionFaltante] = useState<string | null>(null);
+  const [latitud, setLatitud] = useState<number | null>(null);
+  const [longitud, setLongitud] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -87,6 +94,9 @@ export default function Formulario() {
       const diaFormateado = formatearFecha(fecha);
       const horaFormateada = formatearHora(hora);
 
+      const fechaHoraCombinada = new Date(fecha);
+      fechaHoraCombinada.setHours(hora.getHours(), hora.getMinutes(), 0, 0);
+
       const response = await fetch(`${API_URL}/partidos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -97,12 +107,15 @@ export default function Formulario() {
           hora: horaFormateada,
           jugadoresFaltantes: parseInt(jugadoresFaltantes),
           usuarioId: usuario?.id,
+          posicionFaltante,
+          latitud,
+          longitud,
+          fechaHora: fechaHoraCombinada.toISOString(),
         }),
       });
 
       if (!response.ok) throw new Error("Error al crear el partido");
 
-      const data = await response.json();
       Alert.alert("Éxito", "¡Partido creado correctamente!");
 
       // Limpia formulario y cierra modal
@@ -111,6 +124,9 @@ export default function Formulario() {
       setFecha(new Date());
       setHora(new Date());
       setJugadoresFaltantes("");
+      setPosicionFaltante(null);
+      setLatitud(null);
+      setLongitud(null);
       setModalVisible(false);
     } catch (err) {
       console.error(err);
@@ -148,6 +164,7 @@ export default function Formulario() {
       >
         <View style={styles.modalFondo}>
           <View style={styles.modalContenido}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.label}>Cancha</Text>
             <TextInput
               style={styles.input}
@@ -276,6 +293,34 @@ export default function Formulario() {
               maxLength={2}
             />
 
+            <Text style={styles.label}>Posición que falta (opcional)</Text>
+            <View style={styles.chipsFila}>
+              {POSICIONES.map((posicion) => (
+                <Pressable
+                  key={posicion}
+                  style={[styles.chip, posicionFaltante === posicion && styles.chipActivo]}
+                  onPress={() =>
+                    setPosicionFaltante((actual) => (actual === posicion ? null : posicion))
+                  }
+                >
+                  <Text style={[styles.chipTexto, posicionFaltante === posicion && styles.chipTextoActivo]}>
+                    {posicion}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={styles.label}>Ubicación en el mapa (opcional)</Text>
+            <MapaSelector
+              latitud={latitud}
+              longitud={longitud}
+              onLocationSelected={(lat, lng) => {
+                setLatitud(lat);
+                setLongitud(lng);
+              }}
+            />
+          </ScrollView>
+
             <View style={styles.botonesFila}>
               <Pressable
                 style={[
@@ -355,6 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     padding: 20,
     width: "85%",
+    maxHeight: "85%",
     elevation: 5,
   },
   label: {
@@ -371,6 +417,30 @@ const styles = StyleSheet.create({
     padding: 10,
     fontSize: 14,
     marginBottom: 10,
+  },
+  chipsFila: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 10,
+  },
+  chip: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#2e7d32",
+  },
+  chipActivo: {
+    backgroundColor: "#2e7d32",
+  },
+  chipTexto: {
+    color: "#2e7d32",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  chipTextoActivo: {
+    color: "#fff",
   },
   botonesFila: {
     flexDirection: "row",

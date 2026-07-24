@@ -10,6 +10,7 @@ export interface Usuario {
   diasDisponibles?: string;
   horariosDisponibles?: string;
   barriosPreferidos?: string;
+  imagen?: string | null;
 }
 
 interface AuthState {
@@ -135,6 +136,31 @@ export const loadUserAsync = createAsyncThunk(
   }
 );
 
+// Async thunk para actualizar la foto de perfil
+export const actualizarImagenAsync = createAsyncThunk(
+  'auth/actualizarImagen',
+  async ({ usuarioId, imagen }: { usuarioId: number; imagen: string | null }, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_URL}/usuario/${usuarioId}/imagen`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imagen }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return rejectWithValue(data.error || 'Error al actualizar la foto de perfil');
+      }
+
+      await saveUserToStorage(data);
+      return data as Usuario;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Error al actualizar la foto de perfil');
+    }
+  }
+);
+
 // Async thunk para logout
 export const logoutAsync = createAsyncThunk(
   'auth/logout',
@@ -204,6 +230,12 @@ const authSlice = createSlice({
       .addCase(loadUserAsync.rejected, (state) => {
         state.usuario = null;
         state.isAuthenticated = false;
+      });
+
+    // Actualizar imagen
+    builder
+      .addCase(actualizarImagenAsync.fulfilled, (state, action: PayloadAction<Usuario>) => {
+        state.usuario = action.payload;
       });
 
     // Logout

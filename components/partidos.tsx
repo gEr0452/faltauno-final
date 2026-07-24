@@ -23,7 +23,6 @@ export default function Partidos({ item }: { item: Tarjeta }) {
   const direccion = item.lugar ?? "Sin dirección";
   const fecha = `${item.dia ?? ""} ${item.hora ?? ""}`.trim();
   const jugadores = item.jugadoresFaltantes ?? 0;
-  const usuario = `Usuario ${item.usuarioId ?? "?"}`;
   // image puede venir como string (url), como objeto { uri } o como fuente require();
   let imageSource: any = require("../assets/images/pelota.png");
   if (item.imagen) {
@@ -43,7 +42,6 @@ export default function Partidos({ item }: { item: Tarjeta }) {
         <Text style={styles.text}>{direccion}</Text>
         <Text style={styles.text}>📅 {fecha}</Text>
   <Text style={styles.text}>{jugadores > 0 ? `👥 ${jugadores} jugadores` : "COMPLETADO"}</Text>
-        <Text style={styles.text}>{usuario}</Text>
       </View>
     </Pressable>
   );

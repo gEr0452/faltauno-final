@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -28,16 +29,35 @@ type TarjetaType = {
   image?: string;
   usuario: string;
   usuarioId: number;
+  usuarioImagen?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  posicionFaltante?: string | null;
   inscritos?: UsuarioInscrito[];
 };
 
+const POSICIONES = ["arquero", "defensor", "mediocampista", "delantero"] as const;
+const HORARIOS = [
+  { valor: "manana", etiqueta: "Mañana" },
+  { valor: "tarde", etiqueta: "Tarde" },
+  { valor: "noche", etiqueta: "Noche" },
+] as const;
+
+const PAGE_SIZE = 10;
+
 export default function Home() {
   const [tarjetas, setTarjetas] = useState<TarjetaType[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState("");
+  const [posicionFiltro, setPosicionFiltro] = useState<string | null>(null);
+  const [horarioFiltro, setHorarioFiltro] = useState<string | null>(null);
   const router = useRouter();
   const { usuario, isAuthenticated } = useAppSelector((state) => state.auth);
+  const cargandoRef = useRef(false);
 
   useEffect(() => {
     if (!isAuthenticated || !usuario) {
@@ -45,118 +65,123 @@ export default function Home() {
     }
   }, [isAuthenticated, usuario, router]);
 
-  const fetchTarjetas = useCallback(async (mostrarLoader = false) => {
+  const fetchTarjetas = useCallback(async (paginaAPedir: number, { mostrarLoader = false, reemplazar = false } = {}) => {
+    if (cargandoRef.current) return;
+    cargandoRef.current = true;
+
     try {
       if (mostrarLoader) {
         setLoading(true);
       }
 
-      // Obtener tarjetas (include usuarios inscritos y jugadores faltantes)
-      const res = await fetch(`${API_URL}/tarjetas`);
+      const params = new URLSearchParams({ page: String(paginaAPedir), limit: String(PAGE_SIZE) });
+      if (searchText.trim()) params.set("lugar", searchText.trim());
+      if (posicionFiltro) params.set("posicion", posicionFiltro);
+      if (horarioFiltro) params.set("horario", horarioFiltro);
+
+      const res = await fetch(`${API_URL}/tarjetas?${params.toString()}`);
       const data = await res.json();
 
-      // Las tarjetas vienen ya formateadas desde el backend
-      setTarjetas(data);
+      setTarjetas((prev) => (reemplazar ? data.items : [...prev, ...data.items]));
+      setTotal(data.total);
+      setPage(data.page);
     } catch (err) {
       console.error(err);
       Alert.alert("Error", "No se pudieron obtener los partidos");
     } finally {
-      if (mostrarLoader) {
-        setLoading(false);
-      }
+      setLoading(false);
+      setLoadingMore(false);
       setRefreshing(false);
+      cargandoRef.current = false;
     }
-  }, []);
+  }, [searchText, posicionFiltro, horarioFiltro]);
 
-  // Cargar datos al montar el componente
+  // Cargar (o recargar) desde la página 1 cuando cambian los filtros
   useEffect(() => {
-    fetchTarjetas(true);
+    const timeout = setTimeout(() => {
+      fetchTarjetas(1, { mostrarLoader: true, reemplazar: true });
+    }, 300);
+    return () => clearTimeout(timeout);
   }, [fetchTarjetas]);
 
   // Recargar datos cuando vuelves a esta pantalla
   useFocusEffect(
     useCallback(() => {
-      fetchTarjetas(false);
+      fetchTarjetas(1, { reemplazar: true });
     }, [fetchTarjetas])
   );
 
-  // Función para pull-to-refresh
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    fetchTarjetas(false);
+    fetchTarjetas(1, { reemplazar: true });
   }, [fetchTarjetas]);
 
-const inscribirse = async (tarjetaId: number) => {
-  if (!usuario) return;
-  
-  // Verificar que el usuario no sea el creador del partido
-  const tarjeta = tarjetas.find(t => t.id === tarjetaId);
-  if (tarjeta && tarjeta.usuarioId === usuario.id) {
-    // No mostrar error, simplemente no permitir la inscripción
-    return;
-  }
-  
-  try {
-    const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/inscribir`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ usuarioId: usuario.id }),
-    });
+  const cargarSiguientePagina = useCallback(() => {
+    if (loadingMore || tarjetas.length >= total) return;
+    setLoadingMore(true);
+    fetchTarjetas(page + 1, {});
+  }, [loadingMore, tarjetas.length, total, page, fetchTarjetas]);
 
-    const data = await res.json().catch(() => null);
+  const inscribirse = async (tarjetaId: number) => {
+    if (!usuario) return;
 
-    if (!res.ok) {
-      // Si el error es porque es el creador, no mostrar error
-      if (data?.error && data.error.includes("creaste")) {
-        return;
-      }
-      throw new Error(data?.error ?? "Error al inscribirse al partido");
-    }
-
-    // refrescar tarjetas
-    await fetchTarjetas();
-    Alert.alert("¡Listo!", "Te has inscrito al partido.");
-  } catch (err) {
-    // Si el error es porque es el creador, no mostrar error
-    if (err instanceof Error && err.message.includes("creaste")) {
+    const tarjeta = tarjetas.find(t => t.id === tarjetaId);
+    if (tarjeta && tarjeta.usuarioId === usuario.id) {
       return;
     }
-    console.error(err);
-    const mensaje = err instanceof Error ? err.message : "No se pudo inscribir al usuario";
-    Alert.alert("Error", mensaje);
-  }
-};
 
-const darseDeBaja = async (tarjetaId: number) => {
-  if (!usuario) return;
-  
-  try {
-    const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/desinscribir`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ usuarioId: usuario.id }),
-    });
+    try {
+      const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/inscribir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usuarioId: usuario.id }),
+      });
 
-    const data = await res.json().catch(() => null);
+      const data = await res.json().catch(() => null);
 
-    if (!res.ok) {
-      throw new Error(data?.error ?? "Error al darse de baja del partido");
+      if (!res.ok) {
+        if (data?.error && data.error.includes("creaste")) {
+          return;
+        }
+        throw new Error(data?.error ?? "Error al inscribirse al partido");
+      }
+
+      await fetchTarjetas(1, { reemplazar: true });
+      Alert.alert("¡Listo!", "Te has inscrito al partido.");
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("creaste")) {
+        return;
+      }
+      console.error(err);
+      const mensaje = err instanceof Error ? err.message : "No se pudo inscribir al usuario";
+      Alert.alert("Error", mensaje);
     }
+  };
 
-    await fetchTarjetas();
-    Alert.alert("Listo", "Te diste de baja del partido.");
-  } catch (err) {
-    console.error(err);
-    const mensaje = err instanceof Error ? err.message : "No se pudo dar de baja al usuario";
-    Alert.alert("Error", mensaje);
-  }
-};
+  const darseDeBaja = async (tarjetaId: number) => {
+    if (!usuario) return;
 
+    try {
+      const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/desinscribir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usuarioId: usuario.id }),
+      });
 
-const filteredTarjetas = tarjetas.filter(tarjeta =>
-  (tarjeta.nombre?.toLowerCase() ?? "").includes(searchText.toLowerCase()) ||
-  (tarjeta.direccion?.toLowerCase() ?? "").includes(searchText.toLowerCase())
-);
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(data?.error ?? "Error al darse de baja del partido");
+      }
+
+      await fetchTarjetas(1, { reemplazar: true });
+      Alert.alert("Listo", "Te diste de baja del partido.");
+    } catch (err) {
+      console.error(err);
+      const mensaje = err instanceof Error ? err.message : "No se pudo dar de baja al usuario";
+      Alert.alert("Error", mensaje);
+    }
+  };
 
   if (loading) {
     return (
@@ -171,7 +196,7 @@ const filteredTarjetas = tarjetas.filter(tarjeta =>
     <View style={styles.container}>
       <View style={styles.header}>
         <TextInput
-          placeholder="Buscar partidos..."
+          placeholder="Buscar por lugar..."
           placeholderTextColor="#666"
           style={styles.searchBar}
           value={searchText}
@@ -179,8 +204,35 @@ const filteredTarjetas = tarjetas.filter(tarjeta =>
         />
       </View>
 
+      <View style={styles.filtrosFila}>
+        {POSICIONES.map((posicion) => (
+          <Pressable
+            key={posicion}
+            style={[styles.chip, posicionFiltro === posicion && styles.chipActivo]}
+            onPress={() => setPosicionFiltro((actual) => (actual === posicion ? null : posicion))}
+          >
+            <Text style={[styles.chipTexto, posicionFiltro === posicion && styles.chipTextoActivo]}>
+              {posicion}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.filtrosFila}>
+        {HORARIOS.map(({ valor, etiqueta }) => (
+          <Pressable
+            key={valor}
+            style={[styles.chip, horarioFiltro === valor && styles.chipActivo]}
+            onPress={() => setHorarioFiltro((actual) => (actual === valor ? null : valor))}
+          >
+            <Text style={[styles.chipTexto, horarioFiltro === valor && styles.chipTextoActivo]}>
+              {etiqueta}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       <FlatList
-        data={filteredTarjetas}
+        data={tarjetas}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <Tarjeta
@@ -194,9 +246,12 @@ const filteredTarjetas = tarjetas.filter(tarjeta =>
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2e7d32" />
         }
+        onEndReached={cargarSiguientePagina}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color="#2e7d32" style={{ marginVertical: 10 }} /> : null}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
-            {searchText ? "No se encontraron partidos" : "No hay partidos disponibles"}
+            {searchText || posicionFiltro || horarioFiltro ? "No se encontraron partidos" : "No hay partidos disponibles"}
           </Text>
         }
       />
@@ -221,6 +276,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 6,
     fontSize: 14,
+  },
+  filtrosFila: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+  },
+  chip: {
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#2e7d32",
+  },
+  chipActivo: {
+    backgroundColor: "#2e7d32",
+  },
+  chipTexto: {
+    color: "#2e7d32",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  chipTextoActivo: {
+    color: "#fff",
   },
   lista: {
     paddingHorizontal: 10,

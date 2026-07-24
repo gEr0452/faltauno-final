@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import MapaMarcador from "./mapa-marcador";
 
 export type TarjetaType = {
   id: number;
@@ -17,6 +18,9 @@ export type TarjetaType = {
   image?: string;
   usuario: string;
   usuarioId: number;
+  usuarioImagen?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
   inscritos?: { id: number; nombre: string }[];
 };
 
@@ -52,7 +56,16 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
           <Text style={styles.nombre}>{item.nombre}</Text>
           <Text style={styles.nombre}>{item.fecha}</Text>
           <Text style={styles.direccion}>{item.direccion}</Text>
-          <Text style={styles.direccion}>Creado por: {item.usuario}</Text>
+          <View style={styles.creadorFila}>
+            {item.usuarioImagen ? (
+              <Image source={{ uri: item.usuarioImagen }} style={styles.avatarCreador} />
+            ) : (
+              <View style={[styles.avatarCreador, styles.avatarCreadorPlaceholder]}>
+                <Text style={styles.avatarCreadorTexto}>{item.usuario?.charAt(0).toUpperCase() ?? "?"}</Text>
+              </View>
+            )}
+            <Text style={styles.direccion}>Creado por: {item.usuario}</Text>
+          </View>
         </View>
       </Pressable>
 
@@ -76,6 +89,11 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
             <Text>{item.jugadores > 0 ? `Falta(n): ${item.jugadores}` : "COMPLETADO"}</Text>
             <Text>Fecha: {item.fecha}</Text>
             <Text>Creado por: {item.usuario}</Text>
+            {(item.latitud != null && item.longitud != null) && (
+              <View style={styles.mapaContenedor}>
+                <MapaMarcador latitud={item.latitud} longitud={item.longitud} />
+              </View>
+            )}
             {estaInscrito && <Text style={styles.inscriptoModal}>Ya estás inscripto a este partido</Text>}
             {esCreador && <Text style={styles.inscriptoModal}>Tú creaste este partido</Text>}
 
@@ -167,6 +185,27 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontWeight: "600",
   },
+  creadorFila: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  avatarCreador: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    marginRight: 6,
+  },
+  avatarCreadorPlaceholder: {
+    backgroundColor: "#2e7d32",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarCreadorTexto: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "bold",
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.4)",
@@ -206,5 +245,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#2e7d32",
     fontWeight: "600",
+  },
+  mapaContenedor: {
+    width: "100%",
+    marginTop: 10,
   },
 });
