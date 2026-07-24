@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import * as ImageManipulator from "expo-image-manipulator";
 import { API_URL } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actualizarImagenAsync, logoutAsync } from "@/store/slices/authSlice";
@@ -111,16 +112,26 @@ export default function PerfilUsuario() {
       mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.3,
-      base64: true,
+      quality: 0.5,
     });
 
-    if (resultado.canceled || !resultado.assets[0]?.base64) return;
+    if (resultado.canceled || !resultado.assets[0]) return;
 
     try {
       setSubiendoImagen(true);
-      const mime = resultado.assets[0].mimeType ?? "image/jpeg";
-      const imagen = `data:${mime};base64,${resultado.assets[0].base64}`;
+
+      // Redimensionar para que la foto en base64 no sea pesada al guardarla
+      const manipulado = await ImageManipulator.manipulateAsync(
+        resultado.assets[0].uri,
+        [{ resize: { width: 400 } }],
+        { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+      );
+
+      if (!manipulado.base64) {
+        throw new Error("No se pudo procesar la imagen");
+      }
+
+      const imagen = `data:image/jpeg;base64,${manipulado.base64}`;
       await dispatch(actualizarImagenAsync({ usuarioId: usuarioRedux.id, imagen })).unwrap();
     } catch (error) {
       console.error("Error al actualizar la foto:", error);

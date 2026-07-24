@@ -22,6 +22,7 @@ type Tarjeta = {
   usuarioId?: number;
   imagen?: string | { uri: string } | null;
   fechaHora?: string | null;
+  posicionFaltante?: string | null;
   inscritos?: UsuarioInscrito[];
 };
 
@@ -98,6 +99,7 @@ export default function PartidosTab() {
         usuarioId: p.usuarioId,
         imagen: null,
         fechaHora: p.fechaHora ?? null,
+        posicionFaltante: p.posicionFaltante ?? null,
         inscritos: (p.tarjeta?.usuarios ?? []).map((usuario: any) => ({
           id: usuario.id,
           nombre: usuario.nombre,
@@ -440,6 +442,7 @@ export default function PartidosTab() {
                   jugadoresFaltantes: item.jugadoresFaltantes,
                   usuarioId: item.usuarioId,
                   imagen: item.imagen ? { uri: item.imagen } : require("../../assets/images/pelota.png"),
+                  posicionFaltante: item.posicionFaltante,
                 }}
               />
               <View style={styles.botonesRow}>
@@ -519,6 +522,11 @@ export default function PartidosTab() {
                 ? `Usuarios Inscritos (${usuariosInscritos.length})`
                 : "Calificar participantes"}
             </Text>
+            {!partidoModalEsPasado && (
+              <Text style={styles.avisoCalificar}>
+                Vas a poder calificar a los jugadores una vez que el partido haya pasado.
+              </Text>
+            )}
             {usuariosInscritos.length > 0 ? (
               usuariosInscritos.map((persona) => {
                 const yaCalificado = resenasEnviadas.has(persona.id);
@@ -714,6 +722,13 @@ const styles = StyleSheet.create({
     color: "#2e7d32",
     marginBottom: 15,
     textAlign: "center",
+  },
+  avisoCalificar: {
+    fontSize: 12,
+    color: "#666",
+    fontStyle: "italic",
+    textAlign: "center",
+    marginBottom: 10,
   },
   usuarioBloque: {
     marginVertical: 6,

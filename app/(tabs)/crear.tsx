@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Alert,
   Modal,
@@ -14,9 +14,16 @@ import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { API_URL } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
-import MapaSelector from "../../components/mapa-selector";
+import MapaSelector, { MapaSelectorHandle } from "../../components/mapa-selector";
 
 const POSICIONES = ["arquero", "defensor", "mediocampista", "delantero"] as const;
+
+type SugerenciaLugar = {
+  place_id: number;
+  display_name: string;
+  lat: string;
+  lon: string;
+};
 
 export default function Formulario() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -25,14 +32,52 @@ export default function Formulario() {
   const [fecha, setFecha] = useState(new Date());
   const [hora, setHora] = useState(new Date());
   const [jugadoresFaltantes, setJugadoresFaltantes] = useState("");
-  const [posicionFaltante, setPosicionFaltante] = useState<string | null>(null);
+  const [posicionesFaltantes, setPosicionesFaltantes] = useState<string[]>([]);
   const [latitud, setLatitud] = useState<number | null>(null);
   const [longitud, setLongitud] = useState<number | null>(null);
+  const [sugerencias, setSugerencias] = useState<SugerenciaLugar[]>([]);
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const router = useRouter();
+  const mapaRef = useRef<MapaSelectorHandle>(null);
+  const ultimaSeleccionRef = useRef<string | null>(null);
   const { usuario, isAuthenticated } = useAppSelector((state) => state.auth);
+
+  // Busca sugerencias de lugares (OpenStreetMap) a partir de lo que se escribe en "Lugar"
+  useEffect(() => {
+    const texto = lugar.trim();
+    if (texto.length < 3 || texto === ultimaSeleccionRef.current) {
+      setSugerencias([]);
+      return;
+    }
+
+    const timeout = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(texto)}`
+        );
+        const data = await res.json();
+        setSugerencias(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Error al buscar sugerencias de lugar:", err);
+      }
+    }, 500);
+
+    return () => clearTimeout(timeout);
+  }, [lugar]);
+
+  const seleccionarSugerencia = (sugerencia: SugerenciaLugar) => {
+    ultimaSeleccionRef.current = sugerencia.display_name;
+    setLugar(sugerencia.display_name);
+    setSugerencias([]);
+
+    const lat = parseFloat(sugerencia.lat);
+    const lng = parseFloat(sugerencia.lon);
+    setLatitud(lat);
+    setLongitud(lng);
+    mapaRef.current?.moverMarcador(lat, lng);
+  };
 
   useEffect(() => {
     if (!isAuthenticated || !usuario) {
@@ -107,7 +152,7 @@ export default function Formulario() {
           hora: horaFormateada,
           jugadoresFaltantes: parseInt(jugadoresFaltantes),
           usuarioId: usuario?.id,
-          posicionFaltante,
+          posicionFaltante: posicionesFaltantes.length > 0 ? posicionesFaltantes.join(",") : null,
           latitud,
           longitud,
           fechaHora: fechaHoraCombinada.toISOString(),
@@ -124,7 +169,7 @@ export default function Formulario() {
       setFecha(new Date());
       setHora(new Date());
       setJugadoresFaltantes("");
-      setPosicionFaltante(null);
+      setPosicionesFaltantes([]);
       setLatitud(null);
       setLongitud(null);
       setModalVisible(false);
@@ -180,6 +225,21 @@ export default function Formulario() {
               value={lugar}
               onChangeText={setLugar}
             />
+            {sugerencias.length > 0 && (
+              <View style={styles.sugerenciasContenedor}>
+                {sugerencias.map((sugerencia) => (
+                  <Pressable
+                    key={sugerencia.place_id}
+                    style={styles.sugerenciaItem}
+                    onPress={() => seleccionarSugerencia(sugerencia)}
+                  >
+                    <Text style={styles.sugerenciaTexto} numberOfLines={2}>
+                      {sugerencia.display_name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
 
             <Text style={styles.label}>Día</Text>
             <Pressable
@@ -293,25 +353,33 @@ export default function Formulario() {
               maxLength={2}
             />
 
-            <Text style={styles.label}>Posición que falta (opcional)</Text>
+            <Text style={styles.label}>Posiciones que faltan (opcional, podés elegir varias)</Text>
             <View style={styles.chipsFila}>
-              {POSICIONES.map((posicion) => (
-                <Pressable
-                  key={posicion}
-                  style={[styles.chip, posicionFaltante === posicion && styles.chipActivo]}
-                  onPress={() =>
-                    setPosicionFaltante((actual) => (actual === posicion ? null : posicion))
-                  }
-                >
-                  <Text style={[styles.chipTexto, posicionFaltante === posicion && styles.chipTextoActivo]}>
-                    {posicion}
-                  </Text>
-                </Pressable>
-              ))}
+              {POSICIONES.map((posicion) => {
+                const seleccionada = posicionesFaltantes.includes(posicion);
+                return (
+                  <Pressable
+                    key={posicion}
+                    style={[styles.chip, seleccionada && styles.chipActivo]}
+                    onPress={() =>
+                      setPosicionesFaltantes((actual) =>
+                        actual.includes(posicion)
+                          ? actual.filter((p) => p !== posicion)
+                          : [...actual, posicion]
+                      )
+                    }
+                  >
+                    <Text style={[styles.chipTexto, seleccionada && styles.chipTextoActivo]}>
+                      {posicion}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Text style={styles.label}>Ubicación en el mapa (opcional)</Text>
             <MapaSelector
+              ref={mapaRef}
               latitud={latitud}
               longitud={longitud}
               onLocationSelected={(lat, lng) => {
@@ -441,6 +509,23 @@ const styles = StyleSheet.create({
   },
   chipTextoActivo: {
     color: "#fff",
+  },
+  sugerenciasContenedor: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 8,
+    marginTop: -6,
+    marginBottom: 10,
+    overflow: "hidden",
+  },
+  sugerenciaItem: {
+    padding: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  sugerenciaTexto: {
+    fontSize: 13,
+    color: "#333",
   },
   botonesFila: {
     flexDirection: "row",

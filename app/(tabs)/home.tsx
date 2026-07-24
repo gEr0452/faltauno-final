@@ -55,6 +55,8 @@ export default function Home() {
   const [searchText, setSearchText] = useState("");
   const [posicionFiltro, setPosicionFiltro] = useState<string | null>(null);
   const [horarioFiltro, setHorarioFiltro] = useState<string | null>(null);
+  const [mostrarFiltros, setMostrarFiltros] = useState(false);
+  const filtrosActivos = (searchText.trim() ? 1 : 0) + (posicionFiltro ? 1 : 0) + (horarioFiltro ? 1 : 0);
   const router = useRouter();
   const { usuario, isAuthenticated } = useAppSelector((state) => state.auth);
   const cargandoRef = useRef(false);
@@ -195,41 +197,57 @@ export default function Home() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TextInput
-          placeholder="Buscar por lugar..."
-          placeholderTextColor="#666"
-          style={styles.searchBar}
-          value={searchText}
-          onChangeText={setSearchText}
-        />
+        <Text style={styles.headerTitulo}>Buscar partidos</Text>
       </View>
 
-      <View style={styles.filtrosFila}>
-        {POSICIONES.map((posicion) => (
-          <Pressable
-            key={posicion}
-            style={[styles.chip, posicionFiltro === posicion && styles.chipActivo]}
-            onPress={() => setPosicionFiltro((actual) => (actual === posicion ? null : posicion))}
-          >
-            <Text style={[styles.chipTexto, posicionFiltro === posicion && styles.chipTextoActivo]}>
-              {posicion}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.filtrosFila}>
-        {HORARIOS.map(({ valor, etiqueta }) => (
-          <Pressable
-            key={valor}
-            style={[styles.chip, horarioFiltro === valor && styles.chipActivo]}
-            onPress={() => setHorarioFiltro((actual) => (actual === valor ? null : valor))}
-          >
-            <Text style={[styles.chipTexto, horarioFiltro === valor && styles.chipTextoActivo]}>
-              {etiqueta}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Pressable style={styles.filtrosToggle} onPress={() => setMostrarFiltros((actual) => !actual)}>
+        <Text style={styles.filtrosToggleTexto}>
+          Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ""} {mostrarFiltros ? "▲" : "▼"}
+        </Text>
+      </Pressable>
+
+      {mostrarFiltros && (
+        <>
+          <Text style={styles.filtroLabel}>Ubicación</Text>
+          <TextInput
+            placeholder="Buscar por lugar..."
+            placeholderTextColor="#666"
+            style={styles.searchBar}
+            value={searchText}
+            onChangeText={setSearchText}
+          />
+
+          <Text style={styles.filtroLabel}>Posición</Text>
+          <View style={styles.filtrosFila}>
+            {POSICIONES.map((posicion) => (
+              <Pressable
+                key={posicion}
+                style={[styles.chip, posicionFiltro === posicion && styles.chipActivo]}
+                onPress={() => setPosicionFiltro((actual) => (actual === posicion ? null : posicion))}
+              >
+                <Text style={[styles.chipTexto, posicionFiltro === posicion && styles.chipTextoActivo]}>
+                  {posicion}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={styles.filtroLabel}>Horario</Text>
+          <View style={styles.filtrosFila}>
+            {HORARIOS.map(({ valor, etiqueta }) => (
+              <Pressable
+                key={valor}
+                style={[styles.chip, horarioFiltro === valor && styles.chipActivo]}
+                onPress={() => setHorarioFiltro((actual) => (actual === valor ? null : valor))}
+              >
+                <Text style={[styles.chipTexto, horarioFiltro === valor && styles.chipTextoActivo]}>
+                  {etiqueta}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
 
       <FlatList
         data={tarjetas}
@@ -267,15 +285,37 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: "#2e7d32",
     padding: 20,
-    height: 150,
-    justifyContent: "flex-end",
+    justifyContent: "center",
+  },
+  headerTitulo: {
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "bold",
   },
   searchBar: {
-    backgroundColor: "#fff",
+    backgroundColor: "#f2f2f2",
     borderRadius: 20,
     paddingHorizontal: 15,
     paddingVertical: 6,
     fontSize: 14,
+    marginHorizontal: 10,
+  },
+  filtrosToggle: {
+    paddingHorizontal: 10,
+    paddingTop: 10,
+  },
+  filtrosToggleTexto: {
+    color: "#2e7d32",
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  filtroLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#555",
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
   filtrosFila: {
     flexDirection: "row",

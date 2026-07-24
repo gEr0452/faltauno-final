@@ -21,6 +21,7 @@ export type TarjetaType = {
   usuarioImagen?: string | null;
   latitud?: number | null;
   longitud?: number | null;
+  posicionFaltante?: string | null;
   inscritos?: { id: number; nombre: string }[];
 };
 
@@ -43,15 +44,18 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
         style={styles.card}
         onPress={() => setModalVisible(true)}
       >
-        <Image 
-          source={item.image 
-            ? { uri: item.image } 
+        <Image
+          source={item.image
+            ? { uri: item.image }
             : require("../assets/images/arco.jpg")
-          } 
-          style={styles.cardImage} 
+          }
+          style={styles.thumbnail}
         />
         <View style={styles.infoContainer}>
           <Text style={styles.precio}>{item.jugadores > 0 ? `Falta(n): ${item.jugadores}` : "COMPLETADO"}</Text>
+          {item.posicionFaltante && (
+            <Text style={styles.posicion}>Buscan: {item.posicionFaltante.split(",").join(", ")}</Text>
+          )}
           {estaInscrito && <Text style={styles.inscripto}>Ya estás inscripto</Text>}
           <Text style={styles.nombre}>{item.nombre}</Text>
           <Text style={styles.nombre}>{item.fecha}</Text>
@@ -87,6 +91,9 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
             <Text style={styles.modalTitle}>{item.nombre}</Text>
             <Text>{item.direccion}</Text>
             <Text>{item.jugadores > 0 ? `Falta(n): ${item.jugadores}` : "COMPLETADO"}</Text>
+            {item.posicionFaltante && (
+              <Text>Posición buscada: {item.posicionFaltante.split(",").join(", ")}</Text>
+            )}
             <Text>Fecha: {item.fecha}</Text>
             <Text>Creado por: {item.usuario}</Text>
             {(item.latitud != null && item.longitud != null) && (
@@ -146,27 +153,40 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: "row",
     backgroundColor: "#fff",
     borderRadius: 12,
     marginBottom: 16,
-    overflow: "hidden",
+    padding: 10,
+    alignItems: "center",
     elevation: 4,
     shadowColor: "#000",
     shadowOpacity: 0.2,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
   },
+  thumbnail: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    marginRight: 10,
+  },
   cardImage: {
     width: "100%",
-    height: 180,
+    height: 140,
   },
   infoContainer: {
-    padding: 12,
+    flex: 1,
   },
   precio: {
     fontSize: 16,
     fontWeight: "bold",
     color: "#2e7d32",
+  },
+  posicion: {
+    fontSize: 13,
+    color: "#2e7d32",
+    fontWeight: "600",
   },
   nombre: {
     fontSize: 18,

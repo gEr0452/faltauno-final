@@ -16,6 +16,7 @@ type Tarjeta = {
   jugadoresFaltantes?: number;
   usuarioId?: number;
   imagen?: string;
+  posicionFaltante?: string | null;
 };
 
 export default function Partidos({ item }: { item: Tarjeta }) {
@@ -42,6 +43,9 @@ export default function Partidos({ item }: { item: Tarjeta }) {
         <Text style={styles.text}>{direccion}</Text>
         <Text style={styles.text}>📅 {fecha}</Text>
   <Text style={styles.text}>{jugadores > 0 ? `👥 ${jugadores} jugadores` : "COMPLETADO"}</Text>
+        {item.posicionFaltante && (
+          <Text style={styles.posicion}>Buscan: {item.posicionFaltante.split(",").join(", ")}</Text>
+        )}
       </View>
     </Pressable>
   );
@@ -78,5 +82,10 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 14,
     color: "#555",
+  },
+  posicion: {
+    fontSize: 13,
+    color: "#2e7d32",
+    fontWeight: "600",
   },
 });

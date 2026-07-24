@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import * as Location from "expo-location";
@@ -7,6 +7,10 @@ type Props = {
   latitud: number | null;
   longitud: number | null;
   onLocationSelected: (latitud: number, longitud: number) => void;
+};
+
+export type MapaSelectorHandle = {
+  moverMarcador: (lat: number, lng: number) => void;
 };
 
 const LAT_INICIAL = -34.6037;
@@ -38,30 +42,34 @@ function construirHtml(lat: number, lng: number) {
 
           mapa.on('click', (e) => moverMarcador(e.latlng.lat, e.latlng.lng));
 
-          document.addEventListener('message', (e) => {
+          function recibirMensaje(e) {
             const datos = JSON.parse(e.data);
             if (datos.lat != null && datos.lng != null) {
               mapa.setView([datos.lat, datos.lng], 15);
               moverMarcador(datos.lat, datos.lng);
             }
-          });
-          window.addEventListener('message', (e) => {
-            const datos = JSON.parse(e.data);
-            if (datos.lat != null && datos.lng != null) {
-              mapa.setView([datos.lat, datos.lng], 15);
-              moverMarcador(datos.lat, datos.lng);
-            }
-          });
+          }
+          document.addEventListener('message', recibirMensaje);
+          window.addEventListener('message', recibirMensaje);
         </script>
       </body>
     </html>
   `;
 }
 
-export default function MapaSelector({ latitud, longitud, onLocationSelected }: Props) {
+export default forwardRef<MapaSelectorHandle, Props>(function MapaSelector(
+  { latitud, longitud, onLocationSelected },
+  ref
+) {
   const webviewRef = useRef<WebView>(null);
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
   const htmlInicial = construirHtml(latitud ?? LAT_INICIAL, longitud ?? LNG_INICIAL);
+
+  useImperativeHandle(ref, () => ({
+    moverMarcador: (lat: number, lng: number) => {
+      webviewRef.current?.postMessage(JSON.stringify({ lat, lng }));
+    },
+  }));
 
   const onMessage = (event: WebViewMessageEvent) => {
     try {
@@ -110,10 +118,12 @@ export default function MapaSelector({ latitud, longitud, onLocationSelected }: 
           <Text style={styles.botonTexto}>📍 Usar mi ubicación actual</Text>
         )}
       </Pressable>
-      <Text style={styles.ayuda}>Tocá el mapa para mover el marcador a la ubicación de la cancha</Text>
+      <Text style={styles.ayuda}>
+        El marcador se mueve solo al escribir el lugar, o tocá el mapa para ajustarlo a mano
+      </Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   mapa: {
