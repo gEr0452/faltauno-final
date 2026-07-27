@@ -1,50 +1,56 @@
-# Welcome to your Expo app 👋
+# FaltaUno — App móvil
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App en Expo/React Native para organizar y unirse a partidos de fútbol amateur (FaltaUno).
 
-## Get started
+## Requisitos
 
-1. Install dependencies
+- Node.js 18 o superior
+- npm
+- App **Expo Go** instalada en el celular (o un emulador Android/simulador iOS), en la **misma red WiFi** que la computadora donde corre el backend
+- El backend (`faltauno-back`) corriendo — ver su propio README
 
-   ```bash
-   npm install
-   ```
+## Instalación
 
-2. Start the app
+```bash
+npm install
+```
+
+## Variables de entorno / configuración
+
+No requiere `.env`. La URL del backend (`API_URL`, en `config/config.tsx`) se calcula **automáticamente** a partir de la IP con la que Expo levanta el servidor de desarrollo (usando `expo-constants`), así que no hace falta editar nada a mano al cambiar de red o de computadora.
+
+Si por algún motivo la detección automática fallara, `config/config.tsx` tiene una IP de respaldo hardcodeada que se puede actualizar manualmente (buscar la propia IP con `ipconfig` en Windows o `ifconfig`/`ip a` en Mac/Linux).
+
+## Correr la app
+
+1. Levantar el backend primero (`npm run dev` en `faltauno-back`).
+2. Iniciar el servidor de Expo:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+3. Escanear el código QR con la app **Expo Go** (Android/iOS), o presionar `a` / `i` en la terminal para abrir en un emulador/simulador.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Datos de prueba
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+No hay usuarios de prueba predefinidos: hay que registrar una cuenta nueva desde la pantalla de "Registrarse" la primera vez que se abre la app.
 
-## Get a fresh project
+## Librerías externas relevantes
 
-When you're ready, run:
+- **expo-router**: navegación basada en archivos.
+- **@reduxjs/toolkit** / **react-redux**: manejo de sesión de usuario.
+- **expo-secure-store**: persistencia segura de la sesión.
+- **expo-image-picker** + **expo-image-manipulator**: selección y redimensionado de la foto de perfil.
+- **react-native-webview** + **expo-location**: mapa interactivo (Leaflet/OpenStreetMap) para elegir y mostrar la ubicación de los partidos, sin necesidad de API key.
+- **@react-native-community/datetimepicker**: selección de fecha/hora al crear un partido.
+- **expo-constants**: detección automática de la IP del backend (ver sección de configuración).
 
-```bash
-npm run reset-project
-```
+## Funcionalidades principales
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Registro/login de usuarios.
+- Crear partidos (cancha, lugar, día/hora, jugadores faltantes, posición/es que faltan, ubicación en el mapa).
+- Ver y filtrar partidos disponibles (por lugar, posición y horario), con paginado e inscribirse/darse de baja.
+- Pantalla "Partidos" unificada: partidos creados por el usuario e partidos en los que está inscrito.
+- Perfil con foto, preferencias y promedio de reseñas recibidas.
+- Sistema de reseñas (1 a 5 estrellas) entre jugadores luego de un partido ya jugado.
