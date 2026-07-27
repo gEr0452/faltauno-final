@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View, ActivityIndicator } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { loginAsync, clearError } from '@/store/slices/authSlice';
+import { colors, radius, spacing, shadow, typography } from '@/constants/faltauno-theme';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -59,52 +60,62 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Inicio de Sesión</Text>
+      <View style={styles.logoContenedor}>
+        <Text style={styles.logoEmoji}>⚽</Text>
+      </View>
+      <Text style={styles.title}>FaltaUno</Text>
+      <Text style={styles.subtitle}>Iniciá sesión para seguir jugando</Text>
 
-      <TextInput
-        style={[styles.input, errors.email && styles.inputError]}
-        placeholder="Correo electrónico"
-        placeholderTextColor="#999"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={(text) => {
-          setEmail(text);
-          if (errors.email) {
-            setErrors((prev) => ({ ...prev, email: undefined }));
-          }
-        }}
-        editable={!isLoading}
-      />
-      {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+      <View style={styles.card}>
+        <TextInput
+          style={[styles.input, errors.email && styles.inputError]}
+          placeholder="Correo electrónico"
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={(text) => {
+            setEmail(text);
+            if (errors.email) {
+              setErrors((prev) => ({ ...prev, email: undefined }));
+            }
+          }}
+          editable={!isLoading}
+        />
+        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
 
-      <TextInput
-        style={[styles.input, errors.password && styles.inputError]}
-        placeholder="Contraseña"
-        placeholderTextColor="#999"
-        secureTextEntry
-        value={password}
-        onChangeText={(text) => {
-          setPassword(text);
-          if (errors.password) {
-            setErrors((prev) => ({ ...prev, password: undefined }));
-          }
-        }}
-        editable={!isLoading}
-      />
-      {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+        <TextInput
+          style={[styles.input, errors.password && styles.inputError]}
+          placeholder="Contraseña"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry
+          value={password}
+          onChangeText={(text) => {
+            setPassword(text);
+            if (errors.password) {
+              setErrors((prev) => ({ ...prev, password: undefined }));
+            }
+          }}
+          editable={!isLoading}
+        />
+        {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
 
-      <Pressable
-        style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
-        onPress={handleLogin}
-        disabled={isLoading}
-      >
-        {isLoading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.loginButtonText}>Ingresar</Text>
-        )}
-      </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.loginButton,
+            isLoading && styles.loginButtonDisabled,
+            pressed && styles.pressed,
+          ]}
+          onPress={handleLogin}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.loginButtonText}>Ingresar</Text>
+          )}
+        </Pressable>
+      </View>
 
       <Pressable
         style={styles.registerLink}
@@ -112,7 +123,7 @@ export default function LoginScreen() {
         disabled={isLoading}
       >
         <Text style={styles.registerText}>
-          ¿No tienes cuenta? <Text style={styles.registerTextBold}>Regístrate</Text>
+          ¿No tenés cuenta? <Text style={styles.registerTextBold}>Registrate</Text>
         </Text>
       </Pressable>
     </View>
@@ -122,65 +133,91 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
+  },
+  logoContenedor: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  logoEmoji: {
+    fontSize: 36,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 40,
-    color: '#2e7d32',
+    ...typography.h1,
+    color: colors.primary,
+    marginBottom: 4,
+  },
+  subtitle: {
+    ...typography.body,
+    color: colors.textMuted,
+    marginBottom: spacing.xl,
+  },
+  card: {
+    width: '100%',
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    ...shadow.card,
   },
   input: {
     width: '100%',
     height: 50,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    marginBottom: 5,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: colors.border,
+    color: colors.text,
   },
   inputError: {
-    borderColor: '#c62828',
-    borderWidth: 2,
+    borderColor: colors.danger,
+    borderWidth: 1.5,
   },
   errorText: {
     width: '100%',
-    color: '#c62828',
+    color: colors.danger,
     fontSize: 12,
-    marginBottom: 10,
-    marginTop: -5,
+    marginBottom: spacing.sm,
+    marginTop: -4,
   },
   loginButton: {
     width: '100%',
     height: 50,
-    backgroundColor: '#2e7d32',
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: spacing.xs,
   },
   loginButtonDisabled: {
-    backgroundColor: '#9e9e9e',
+    backgroundColor: '#A5A5A5',
+  },
+  pressed: {
+    opacity: 0.85,
   },
   loginButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: '700',
   },
   registerLink: {
-    marginTop: 20,
+    marginTop: spacing.xl,
   },
   registerText: {
-    fontSize: 16,
-    color: '#666',
+    fontSize: 14,
+    color: colors.textMuted,
   },
   registerTextBold: {
-    color: '#2e7d32',
-    fontWeight: '600',
-    textDecorationLine: 'underline',
+    color: colors.primary,
+    fontWeight: '700',
   },
 });

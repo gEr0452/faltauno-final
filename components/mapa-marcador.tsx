@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
+import { colors, radius } from "@/constants/faltauno-theme";
 
 type Props = {
   latitud?: number | null;
@@ -48,20 +49,22 @@ export default function MapaMarcador({ latitud, longitud }: Props) {
 const styles = StyleSheet.create({
   mapa: {
     height: 160,
-    borderRadius: 12,
+    borderRadius: radius.md,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   webview: {
     flex: 1,
     backgroundColor: "transparent",
   },
   sinUbicacion: {
-    backgroundColor: "#f0f0f0",
+    backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",
   },
   sinUbicacionTexto: {
-    color: "#888",
+    color: colors.textMuted,
     fontSize: 13,
   },
 });

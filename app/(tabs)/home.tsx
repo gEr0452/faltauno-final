@@ -14,6 +14,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import Tarjeta from "../../components/tarjeta";
 import { API_URL } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
+import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 type UsuarioInscrito = {
   id: number;
@@ -188,8 +189,8 @@ export default function Home() {
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator size="large" color="#2e7d32" />
-        <Text>Cargando partidos...</Text>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.cargandoTexto}>Cargando partidos...</Text>
       </View>
     );
   }
@@ -198,9 +199,10 @@ export default function Home() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitulo}>Buscar partidos</Text>
+        <Text style={styles.headerSubtitulo}>Encontrá tu próximo partido</Text>
       </View>
 
-      <Pressable style={styles.filtrosToggle} onPress={() => setMostrarFiltros((actual) => !actual)}>
+      <Pressable style={({ pressed }) => [styles.filtrosToggle, pressed && styles.pressed]} onPress={() => setMostrarFiltros((actual) => !actual)}>
         <Text style={styles.filtrosToggleTexto}>
           Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ""} {mostrarFiltros ? "▲" : "▼"}
         </Text>
@@ -211,7 +213,7 @@ export default function Home() {
           <Text style={styles.filtroLabel}>Ubicación</Text>
           <TextInput
             placeholder="Buscar por lugar..."
-            placeholderTextColor="#666"
+            placeholderTextColor={colors.textMuted}
             style={styles.searchBar}
             value={searchText}
             onChangeText={setSearchText}
@@ -262,11 +264,11 @@ export default function Home() {
         )}
         contentContainerStyle={styles.lista}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2e7d32" />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
         onEndReached={cargarSiguientePagina}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color="#2e7d32" style={{ marginVertical: 10 }} /> : null}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 10 }} /> : null}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             {searchText || posicionFiltro || horarioFiltro ? "No se encontraron partidos" : "No hay partidos disponibles"}
@@ -280,77 +282,96 @@ export default function Home() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background,
   },
   header: {
-    backgroundColor: "#2e7d32",
-    padding: 20,
-    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
   },
   headerTitulo: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "bold",
+    ...typography.h1,
+    fontSize: 24,
+  },
+  headerSubtitulo: {
+    ...typography.body,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  cargandoTexto: {
+    ...typography.body,
+    color: colors.textMuted,
+    marginTop: spacing.sm,
   },
   searchBar: {
-    backgroundColor: "#f2f2f2",
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 6,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
     fontSize: 14,
-    marginHorizontal: 10,
+    marginHorizontal: spacing.lg,
+    color: colors.text,
   },
   filtrosToggle: {
-    paddingHorizontal: 10,
-    paddingTop: 10,
+    alignSelf: "flex-start",
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   filtrosToggleTexto: {
-    color: "#2e7d32",
-    fontWeight: "600",
+    color: colors.primaryDark,
+    fontWeight: "700",
     fontSize: 13,
   },
   filtroLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#555",
-    paddingHorizontal: 10,
-    paddingTop: 8,
-    paddingBottom: 4,
+    ...typography.caption,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
   },
   filtrosFila: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingTop: 8,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
   },
   chip: {
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 16,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: "#2e7d32",
+    borderColor: colors.border,
   },
   chipActivo: {
-    backgroundColor: "#2e7d32",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipTexto: {
-    color: "#2e7d32",
+    color: colors.text,
     fontSize: 12,
     fontWeight: "600",
   },
   chipTextoActivo: {
-    color: "#fff",
+    color: colors.white,
   },
   lista: {
-    paddingHorizontal: 10,
-    paddingBottom: 20,
-    paddingTop: 10,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+    paddingTop: spacing.md,
   },
   emptyText: {
     textAlign: "center",
-    color: "#666",
-    marginTop: 50,
-    fontSize: 16,
+    color: colors.textMuted,
+    marginTop: 60,
+    fontSize: 15,
   },
 });

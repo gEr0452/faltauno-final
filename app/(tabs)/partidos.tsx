@@ -5,6 +5,7 @@ import Partidos from "../../components/partidos";
 import Estrellas from "../../components/estrellas";
 import { API_URL } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
+import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 type UsuarioInscrito = {
   id: number;
@@ -389,8 +390,8 @@ export default function PartidosTab() {
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator size="large" color="#2e7d32" />
-        <Text>Cargando partidos...</Text>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.cargandoTexto}>Cargando partidos...</Text>
       </View>
     );
   }
@@ -398,9 +399,10 @@ export default function PartidosTab() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Text style={styles.headerTitulo}>Mis partidos</Text>
         <TextInput
           placeholder="Buscar partidos..."
-          placeholderTextColor="#666"
+          placeholderTextColor={colors.textMuted}
           style={styles.searchBar}
           value={searchText}
           onChangeText={setSearchText}
@@ -463,7 +465,7 @@ export default function PartidosTab() {
           )}
           contentContainerStyle={styles.lista}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2e7d32" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           ListEmptyComponent={
             <Text style={styles.emptyText}>No creaste ningún partido todavía</Text>
@@ -506,7 +508,7 @@ export default function PartidosTab() {
           )}
           contentContainerStyle={styles.lista}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2e7d32" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           ListEmptyComponent={
             <Text style={styles.emptyText}>No estás inscripto en ningún partido todavía</Text>
@@ -577,7 +579,7 @@ export default function PartidosTab() {
                 );
               })
             ) : (
-              <Text style={{ textAlign: "center", color: "#666" }}>
+              <Text style={styles.sinDatosTexto}>
                 No hay usuarios inscritos aún
               </Text>
             )}
@@ -585,7 +587,7 @@ export default function PartidosTab() {
               style={styles.botonCerrarModal}
               onPress={() => setModalVisible(false)}
             >
-              <Text style={styles.botonTexto}>Cerrar</Text>
+              <Text style={styles.botonCerrarModalTexto}>Cerrar</Text>
             </Pressable>
           </View>
         </View>
@@ -597,147 +599,158 @@ export default function PartidosTab() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background,
   },
   header: {
-    backgroundColor: "#2e7d32",
-    padding: 20,
-    height: 150, // 👈 aumenté de 90 a 150 (podés ajustar)
-    justifyContent: "flex-end", // baja el buscador dentro del área verde
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+  },
+  headerTitulo: {
+    ...typography.h1,
+    fontSize: 24,
+    marginBottom: spacing.sm,
+  },
+  cargandoTexto: {
+    ...typography.body,
+    color: colors.textMuted,
+    marginTop: spacing.sm,
   },
   searchBar: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    paddingHorizontal: 17,
-    paddingVertical: 5,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
     fontSize: 14,
+    color: colors.text,
   },
   segmentado: {
     flexDirection: "row",
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    gap: 10,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    gap: spacing.sm,
   },
   chip: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingVertical: 9,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: "#2e7d32",
+    borderColor: colors.border,
     alignItems: "center",
   },
   chipActivo: {
-    backgroundColor: "#2e7d32",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipTexto: {
-    color: "#2e7d32",
+    color: colors.text,
     fontWeight: "600",
     fontSize: 14,
   },
   chipTextoActivo: {
-    color: "#fff",
-  },
-  titulo: {
-    fontWeight: "bold",
-    fontSize: 20,
-    padding: 10,
+    color: colors.white,
   },
   lista: {
-    paddingHorizontal: 10,
-    paddingBottom: 20,
-    paddingTop: 10,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+    paddingTop: spacing.md,
   },
   item: {
-    marginBottom: 15,
+    marginBottom: spacing.md,
   },
   itemInscrito: {
-    marginBottom: 15,
-    padding: 12,
-    backgroundColor: "#f9f9f9",
-    borderRadius: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: "#2e7d32",
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    ...shadow.card,
   },
   itemTitulo: {
     fontSize: 16,
-    fontWeight: "bold",
-    color: "#2e7d32",
+    fontWeight: "700",
+    color: colors.text,
     marginBottom: 6,
   },
   itemInfo: {
-    fontSize: 14,
+    fontSize: 13,
     marginVertical: 2,
-    color: "#555",
+    color: colors.textMuted,
   },
   emptyText: {
     textAlign: "center",
-    color: "#666",
-    marginTop: 50,
-    fontSize: 16,
+    color: colors.textMuted,
+    marginTop: 60,
+    fontSize: 15,
+  },
+  sinDatosTexto: {
+    textAlign: "center",
+    color: colors.textMuted,
+    fontSize: 14,
   },
   botonesRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 8,
+    marginTop: spacing.sm,
+    gap: spacing.sm,
   },
   botonDarBaja: {
-    backgroundColor: "#c62828",
-    padding: 10,
-    borderRadius: 8,
+    backgroundColor: colors.danger,
+    padding: 11,
+    borderRadius: radius.md,
     alignItems: "center",
-    marginTop: 5,
     flex: 1,
-    marginRight: 5,
   },
   botonVerInscritos: {
-    backgroundColor: "#2e7d32",
-    padding: 10,
-    borderRadius: 8,
+    backgroundColor: colors.primary,
+    padding: 11,
+    borderRadius: radius.md,
     alignItems: "center",
-    marginTop: 5,
     flex: 1,
-    marginLeft: 5,
   },
   botonTexto: {
-    color: "#fff",
-    fontWeight: "bold",
+    color: colors.white,
+    fontWeight: "700",
     fontSize: 14,
   },
   modalFondo: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(15,23,42,0.45)",
     justifyContent: "center",
     alignItems: "center",
   },
   modalContenido: {
-    backgroundColor: "#fff",
-    borderRadius: 15,
-    padding: 20,
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
     width: "85%",
     maxHeight: "80%",
+    ...shadow.card,
   },
   modalTitulo: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#2e7d32",
-    marginBottom: 15,
+    ...typography.h2,
+    marginBottom: spacing.md,
     textAlign: "center",
   },
   avisoCalificar: {
     fontSize: 12,
-    color: "#666",
+    color: colors.textMuted,
     fontStyle: "italic",
     textAlign: "center",
-    marginBottom: 10,
+    marginBottom: spacing.sm,
   },
   usuarioBloque: {
     marginVertical: 6,
-    paddingBottom: 8,
+    paddingBottom: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.border,
   },
   usuarioTexto: {
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.text,
     marginVertical: 5,
   },
   usuarioRow: {
@@ -746,17 +759,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   usuarioBajaButton: {
-    backgroundColor: "#c62828",
-    paddingHorizontal: 12,
+    backgroundColor: colors.danger,
+    paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: radius.sm,
   },
   usuarioBajaButtonDisabled: {
     opacity: 0.6,
   },
   usuarioBajaTexto: {
-    color: "#fff",
-    fontWeight: "bold",
+    color: colors.white,
+    fontWeight: "700",
     fontSize: 12,
   },
   calificarFila: {
@@ -766,27 +779,34 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   botonCalificar: {
-    backgroundColor: "#2e7d32",
-    paddingHorizontal: 12,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: radius.sm,
   },
   botonCalificarTexto: {
-    color: "#fff",
-    fontWeight: "bold",
+    color: colors.white,
+    fontWeight: "700",
     fontSize: 12,
   },
   yaCalificadoTexto: {
-    color: "#2e7d32",
+    color: colors.primaryDark,
     fontSize: 12,
     fontWeight: "600",
     marginTop: 2,
   },
   botonCerrarModal: {
-    backgroundColor: "#2e7d32",
-    padding: 10,
-    borderRadius: 8,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 11,
+    borderRadius: radius.md,
     alignItems: "center",
-    marginTop: 15,
+    marginTop: spacing.md,
+  },
+  botonCerrarModalTexto: {
+    color: colors.textMuted,
+    fontWeight: "700",
+    fontSize: 14,
   },
 });

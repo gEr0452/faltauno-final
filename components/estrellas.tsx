@@ -11,7 +11,7 @@ export default function Estrellas({ value, onChange, size = 22 }: Props) {
   return (
     <View style={styles.fila}>
       {[1, 2, 3, 4, 5].map((numero) => (
-        <Pressable key={numero} onPress={() => onChange?.(numero)} disabled={!onChange}>
+        <Pressable key={numero} style={styles.tocable} onPress={() => onChange?.(numero)} disabled={!onChange}>
           <Text style={[styles.estrella, { fontSize: size }]}>
             {numero <= value ? "★" : "☆"}
           </Text>
@@ -25,6 +25,9 @@ const styles = StyleSheet.create({
   fila: {
     flexDirection: "row",
     gap: 2,
+  },
+  tocable: {
+    padding: 2,
   },
   estrella: {
     color: "#f5a623",

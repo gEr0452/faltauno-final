@@ -2,6 +2,7 @@ import React, { forwardRef, useImperativeHandle, useRef, useState } from "react"
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import * as Location from "expo-location";
+import { colors, radius, spacing } from "@/constants/faltauno-theme";
 
 type Props = {
   latitud: number | null;
@@ -111,9 +112,9 @@ export default forwardRef<MapaSelectorHandle, Props>(function MapaSelector(
           onMessage={onMessage}
         />
       </View>
-      <Pressable style={styles.boton} onPress={usarUbicacionActual} disabled={buscandoUbicacion}>
+      <Pressable style={({ pressed }) => [styles.boton, pressed && styles.pressed]} onPress={usarUbicacionActual} disabled={buscandoUbicacion}>
         {buscandoUbicacion ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.botonTexto}>📍 Usar mi ubicación actual</Text>
         )}
@@ -128,28 +129,33 @@ export default forwardRef<MapaSelectorHandle, Props>(function MapaSelector(
 const styles = StyleSheet.create({
   mapa: {
     height: 220,
-    borderRadius: 12,
+    borderRadius: radius.md,
     overflow: "hidden",
-    marginBottom: 8,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   webview: {
     flex: 1,
   },
   boton: {
-    backgroundColor: "#2e7d32",
-    paddingVertical: 10,
-    borderRadius: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: 11,
+    borderRadius: radius.md,
     alignItems: "center",
   },
+  pressed: {
+    opacity: 0.85,
+  },
   botonTexto: {
-    color: "#fff",
-    fontWeight: "bold",
+    color: colors.white,
+    fontWeight: "700",
     fontSize: 14,
   },
   ayuda: {
     fontSize: 12,
-    color: "#666",
-    marginTop: 6,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
     textAlign: "center",
   },
 });

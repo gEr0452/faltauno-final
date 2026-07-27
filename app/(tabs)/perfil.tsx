@@ -1,11 +1,13 @@
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import { API_URL } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actualizarImagenAsync, logoutAsync } from "@/store/slices/authSlice";
+import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 type Preferencias = {
   diasDisponibles: string;
@@ -76,7 +78,7 @@ export default function PerfilUsuario() {
 
   const guardarPreferencias = async () => {
     if (!usuarioRedux) return;
-    
+
     try {
       const response = await fetch(`${API_URL}/usuario/${usuarioRedux.id}/preferencias`, {
         method: "PUT",
@@ -161,29 +163,25 @@ export default function PerfilUsuario() {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Text>Cargando...</Text>
+      <View style={[styles.container, styles.centrado]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (!usuarioRedux || !isAuthenticated) {
     return (
-      <View style={styles.container}>
-        <Text>Error al cargar el usuario</Text>
+      <View style={[styles.container, styles.centrado]}>
+        <Text style={styles.errorTexto}>Error al cargar el usuario</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitulo}>FaltaUno</Text>
-      </View>
+      <Text style={styles.headerTitulo}>Perfil</Text>
 
-      <View style={styles.contenido}>
-        <Text style={styles.titulo}>Perfil del Usuario</Text>
-
+      <View style={styles.tarjetaPerfil}>
         <Pressable style={styles.avatarContenedor} onPress={cambiarFoto} disabled={subiendoImagen}>
           {usuarioRedux.imagen ? (
             <Image source={{ uri: usuarioRedux.imagen }} style={styles.avatar} />
@@ -194,33 +192,49 @@ export default function PerfilUsuario() {
               </Text>
             </View>
           )}
-          {subiendoImagen ? (
-            <ActivityIndicator style={styles.avatarLoader} color="#fff" />
-          ) : (
-            <Text style={styles.avatarTexto}>Cambiar foto</Text>
-          )}
+          <View style={styles.editarFotoBadge}>
+            {subiendoImagen ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Ionicons name="camera" size={14} color={colors.white} />
+            )}
+          </View>
         </Pressable>
 
-        <Text style={styles.dato}>Nombre: {usuarioRedux.nombre}</Text>
-        <Text style={styles.dato}>Email: {usuarioRedux.correo}</Text>
-        <Text style={styles.dato}>
-          {totalResenas > 0
-            ? `⭐ ${promedioResenas.toFixed(1)} (${totalResenas} reseña${totalResenas === 1 ? "" : "s"})`
-            : "Todavía no tenés reseñas"}
-        </Text>
+        <Text style={styles.nombre}>{usuarioRedux.nombre}</Text>
+        <Text style={styles.email}>{usuarioRedux.correo}</Text>
 
-        <Pressable style={styles.boton} onPress={() => router.push("/(tabs)/partidos")}>
-          <Text style={styles.botonTexto}>Ver mis partidos →</Text>
+        <View style={styles.ratingBadge}>
+          <Text style={styles.ratingTexto}>
+            {totalResenas > 0
+              ? `⭐ ${promedioResenas.toFixed(1)} · ${totalResenas} reseña${totalResenas === 1 ? "" : "s"}`
+              : "Todavía no tenés reseñas"}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.menu}>
+        <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]} onPress={() => router.push("/(tabs)/partidos")}>
+          <View style={styles.menuIcono}>
+            <Ionicons name="football-outline" size={20} color={colors.primary} />
+          </View>
+          <Text style={styles.menuTexto}>Ver mis partidos</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
 
-        <Pressable style={styles.boton} onPress={() => setModalPref(true)}>
-          <Text style={styles.botonTexto}>Editar Preferencias</Text>
-        </Pressable>
-
-        <Pressable style={styles.botonCerrar} onPress={handleLogout}>
-          <Text style={styles.botonTexto}>Cerrar Sesión</Text>
+        <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]} onPress={() => setModalPref(true)}>
+          <View style={styles.menuIcono}>
+            <Ionicons name="options-outline" size={20} color={colors.primary} />
+          </View>
+          <Text style={styles.menuTexto}>Editar preferencias</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
       </View>
+
+      <Pressable style={({ pressed }) => [styles.botonCerrar, pressed && styles.pressed]} onPress={handleLogout}>
+        <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+        <Text style={styles.botonCerrarTexto}>Cerrar sesión</Text>
+      </Pressable>
 
       <Modal visible={modalPref} animationType="slide" transparent>
         <View style={styles.modalFondo}>
@@ -230,31 +244,31 @@ export default function PerfilUsuario() {
             <TextInput
               style={styles.input}
               placeholder="Días disponibles"
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={preferencias.diasDisponibles}
               onChangeText={(text) => setPreferencias(prev => ({...prev, diasDisponibles: text}))}
             />
             <TextInput
               style={styles.input}
               placeholder="Horarios disponibles"
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={preferencias.horariosDisponibles}
               onChangeText={(text) => setPreferencias(prev => ({...prev, horariosDisponibles: text}))}
             />
             <TextInput
               style={styles.input}
               placeholder="Barrios preferidos"
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={preferencias.barriosPreferidos}
               onChangeText={(text) => setPreferencias(prev => ({...prev, barriosPreferidos: text}))}
             />
 
             <View style={styles.botonesModal}>
-              <Pressable style={[styles.boton, styles.botonCancelar]} onPress={() => setModalPref(false)}>
-                <Text style={styles.botonTexto}>Cancelar</Text>
+              <Pressable style={({ pressed }) => [styles.botonSecundario, pressed && styles.pressed]} onPress={() => setModalPref(false)}>
+                <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
               </Pressable>
-              <Pressable style={styles.boton} onPress={guardarPreferencias}>
-                <Text style={styles.botonTexto}>Guardar</Text>
+              <Pressable style={({ pressed }) => [styles.botonPrimario, pressed && styles.pressed]} onPress={guardarPreferencias}>
+                <Text style={styles.botonPrimarioTexto}>Guardar</Text>
               </Pressable>
             </View>
           </View>
@@ -265,99 +279,179 @@ export default function PerfilUsuario() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    backgroundColor: "#2e7d32",
-    paddingVertical: 20,
+  container: { flex: 1, backgroundColor: colors.background, padding: spacing.lg },
+  centrado: { alignItems: "center", justifyContent: "center" },
+  errorTexto: { color: colors.textMuted, fontSize: 15 },
+  headerTitulo: {
+    ...typography.h1,
+    fontSize: 24,
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  tarjetaPerfil: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
     alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
+    marginBottom: spacing.lg,
+    ...shadow.card,
   },
-  headerTitulo: { fontSize: 24, fontWeight: "bold", color: "#fff" },
-  contenido: { flex: 1, padding: 20 },
-  titulo: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#2e7d32",
-    marginBottom: 15,
-  },
-  dato: { fontSize: 16, marginVertical: 4 },
   avatarContenedor: {
-    alignItems: "center",
-    marginBottom: 10,
+    marginBottom: spacing.md,
   },
   avatar: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
+    width: 96,
+    height: 96,
+    borderRadius: radius.pill,
   },
   avatarPlaceholder: {
-    backgroundColor: "#2e7d32",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarPlaceholderTexto: {
-    color: "#fff",
-    fontSize: 32,
+    color: colors.white,
+    fontSize: 34,
     fontWeight: "bold",
   },
-  avatarLoader: {
-    marginTop: 6,
+  editarFotoBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.card,
   },
-  avatarTexto: {
-    marginTop: 6,
-    color: "#2e7d32",
-    fontWeight: "600",
+  nombre: {
+    ...typography.h2,
+    fontSize: 19,
+  },
+  email: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 2,
+    marginBottom: spacing.sm,
+  },
+  ratingBadge: {
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+  },
+  ratingTexto: {
+    color: colors.primaryDark,
+    fontWeight: "700",
     fontSize: 13,
   },
-  boton: {
-    backgroundColor: "#2e7d32",
-    padding: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    marginVertical: 8,
+  menu: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+    marginBottom: spacing.lg,
+    ...shadow.soft,
   },
-  botonTexto: { color: "#fff", fontWeight: "bold", fontSize: 16 },
-  botonCerrar: {
-    backgroundColor: "#c62828",
-    marginTop: 20,
-    padding: 12,
-    borderRadius: 10,
+  menuItem: {
+    flexDirection: "row",
     alignItems: "center",
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  menuIcono: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: spacing.md,
+  },
+  menuTexto: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  botonCerrar: {
+    flexDirection: "row",
+    gap: spacing.xs,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.md,
+  },
+  botonCerrarTexto: {
+    color: colors.danger,
+    fontWeight: "700",
+    fontSize: 15,
   },
   modalFondo: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(15,23,42,0.45)",
     justifyContent: "center",
     alignItems: "center",
   },
   modalContenido: {
-    backgroundColor: "#fff",
-    borderRadius: 15,
-    padding: 20,
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
     width: "90%",
     maxHeight: "85%",
+    ...shadow.card,
   },
-  tituloModal: { 
-    fontSize: 18, 
-    fontWeight: "bold", 
-    color: "#2e7d32",
-    marginBottom: 15,
+  tituloModal: {
+    ...typography.h2,
+    marginBottom: spacing.md,
     textAlign: "center"
   },
   input: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: 12,
+    fontSize: 14,
+    color: colors.text,
+    marginBottom: spacing.sm,
   },
   botonesModal: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 10,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
-  botonCancelar: {
-    backgroundColor: "#666",
+  botonPrimario: {
+    flex: 1,
+    backgroundColor: colors.primary,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    alignItems: "center",
+  },
+  botonPrimarioTexto: {
+    color: colors.white,
+    fontWeight: "700",
+    fontSize: 15,
+  },
+  botonSecundario: {
+    flex: 1,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    alignItems: "center",
+  },
+  botonSecundarioTexto: {
+    color: colors.textMuted,
+    fontWeight: "700",
+    fontSize: 15,
   },
 });

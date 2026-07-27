@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import MapaMarcador from "./mapa-marcador";
+import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 export type TarjetaType = {
   id: number;
@@ -41,7 +42,7 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
   return (
     <View>
       <Pressable
-        style={styles.card}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
         onPress={() => setModalVisible(true)}
       >
         <Image
@@ -52,14 +53,20 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
           style={styles.thumbnail}
         />
         <View style={styles.infoContainer}>
-          <Text style={styles.precio}>{item.jugadores > 0 ? `Falta(n): ${item.jugadores}` : "COMPLETADO"}</Text>
+          <View style={styles.badgeFila}>
+            <View style={[styles.badge, !hayCupo && styles.badgeCompletado]}>
+              <Text style={[styles.badgeTexto, !hayCupo && styles.badgeTextoCompletado]}>
+                {hayCupo ? `Falta${item.jugadores > 1 ? "n" : ""} ${item.jugadores}` : "Completado"}
+              </Text>
+            </View>
+            {estaInscrito && <Text style={styles.inscripto}>Ya estás inscripto</Text>}
+          </View>
           {item.posicionFaltante && (
             <Text style={styles.posicion}>Buscan: {item.posicionFaltante.split(",").join(", ")}</Text>
           )}
-          {estaInscrito && <Text style={styles.inscripto}>Ya estás inscripto</Text>}
-          <Text style={styles.nombre}>{item.nombre}</Text>
-          <Text style={styles.nombre}>{item.fecha}</Text>
-          <Text style={styles.direccion}>{item.direccion}</Text>
+          <Text style={styles.nombre} numberOfLines={1}>{item.nombre}</Text>
+          <Text style={styles.fecha}>{item.fecha}</Text>
+          <Text style={styles.direccion} numberOfLines={1}>📍 {item.direccion}</Text>
           <View style={styles.creadorFila}>
             {item.usuarioImagen ? (
               <Image source={{ uri: item.usuarioImagen }} style={styles.avatarCreador} />
@@ -68,7 +75,7 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
                 <Text style={styles.avatarCreadorTexto}>{item.usuario?.charAt(0).toUpperCase() ?? "?"}</Text>
               </View>
             )}
-            <Text style={styles.direccion}>Creado por: {item.usuario}</Text>
+            <Text style={styles.creadorTexto}>Creado por {item.usuario}</Text>
           </View>
         </View>
       </Pressable>
@@ -76,26 +83,30 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
       <Modal
         visible={modalVisible}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Image 
-              source={item.image 
-                ? { uri: item.image } 
+            <Image
+              source={item.image
+                ? { uri: item.image }
                 : require("../assets/images/arco.jpg")
-              } 
-              style={styles.cardImage} 
+              }
+              style={styles.cardImage}
             />
             <Text style={styles.modalTitle}>{item.nombre}</Text>
-            <Text>{item.direccion}</Text>
-            <Text>{item.jugadores > 0 ? `Falta(n): ${item.jugadores}` : "COMPLETADO"}</Text>
+            <Text style={styles.modalTexto}>📍 {item.direccion}</Text>
+            <View style={[styles.badge, !hayCupo && styles.badgeCompletado, styles.badgeModal]}>
+              <Text style={[styles.badgeTexto, !hayCupo && styles.badgeTextoCompletado]}>
+                {hayCupo ? `Falta${item.jugadores > 1 ? "n" : ""} ${item.jugadores}` : "Completado"}
+              </Text>
+            </View>
             {item.posicionFaltante && (
-              <Text>Posición buscada: {item.posicionFaltante.split(",").join(", ")}</Text>
+              <Text style={styles.modalTexto}>Posición buscada: {item.posicionFaltante.split(",").join(", ")}</Text>
             )}
-            <Text>Fecha: {item.fecha}</Text>
-            <Text>Creado por: {item.usuario}</Text>
+            <Text style={styles.modalTexto}>🗓️ {item.fecha}</Text>
+            <Text style={styles.modalTexto}>Creado por {item.usuario}</Text>
             {(item.latitud != null && item.longitud != null) && (
               <View style={styles.mapaContenedor}>
                 <MapaMarcador latitud={item.latitud} longitud={item.longitud} />
@@ -106,11 +117,11 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
 
             {esCreador ? (
               <View style={styles.disabledButton}>
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>Partido creado por ti</Text>
+                <Text style={styles.botonTextoNeutro}>Partido creado por vos</Text>
               </View>
             ) : estaInscrito ? (
               <Pressable
-                style={[styles.closeButton, { backgroundColor: "#c62828" }]}
+                style={({ pressed }) => [styles.botonDanger, pressed && styles.pressed]}
                 onPress={async () => {
                   if (onDarseDeBaja) {
                     await onDarseDeBaja(item.id);
@@ -118,11 +129,11 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
                   setModalVisible(false);
                 }}
               >
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>Darse de baja</Text>
+                <Text style={styles.botonTexto}>Darse de baja</Text>
               </Pressable>
             ) : hayCupo && !esCreador ? (
               <Pressable
-                style={styles.closeButton}
+                style={({ pressed }) => [styles.botonPrimario, pressed && styles.pressed]}
                 onPress={async () => {
                   if (onInscribirse && !esCreador) {
                     await onInscribirse(item.id);
@@ -130,19 +141,19 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
                   setModalVisible(false);
                 }}
               >
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>Inscribirse</Text>
+                <Text style={styles.botonTexto}>Inscribirse</Text>
               </Pressable>
             ) : (
               <View style={styles.disabledButton}>
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>COMPLETADO</Text>
+                <Text style={styles.botonTextoNeutro}>Completado</Text>
               </View>
             )}
 
             <Pressable
-              style={[styles.closeButton, { backgroundColor: "#c62828", marginTop: 10 }]}
+              style={({ pressed }) => [styles.botonCerrar, pressed && styles.pressed]}
               onPress={() => setModalVisible(false)}
             >
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>Cerrar</Text>
+              <Text style={styles.botonCerrarTexto}>Cerrar</Text>
             </Pressable>
           </View>
         </View>
@@ -154,61 +165,94 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    marginBottom: 16,
-    padding: 10,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    marginBottom: spacing.md,
+    padding: spacing.md,
     alignItems: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+    ...shadow.card,
+  },
+  cardPressed: {
+    opacity: 0.92,
+  },
+  pressed: {
+    opacity: 0.85,
   },
   thumbnail: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    marginRight: 10,
+    width: 64,
+    height: 64,
+    borderRadius: radius.md,
+    marginRight: spacing.md,
   },
   cardImage: {
     width: "100%",
     height: 140,
+    borderRadius: radius.md,
+    marginBottom: spacing.sm,
   },
   infoContainer: {
     flex: 1,
   },
-  precio: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#2e7d32",
+  badgeFila: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginBottom: 4,
+  },
+  badge: {
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    alignSelf: "flex-start",
+  },
+  badgeModal: {
+    marginBottom: spacing.sm,
+  },
+  badgeCompletado: {
+    backgroundColor: "#F1F2F4",
+  },
+  badgeTexto: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  badgeTextoCompletado: {
+    color: colors.textMuted,
   },
   posicion: {
     fontSize: 13,
-    color: "#2e7d32",
+    color: colors.primaryDark,
     fontWeight: "600",
+    marginBottom: 2,
   },
   nombre: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginTop: 4,
-    color: "#000",
+    ...typography.h3,
+    fontSize: 17,
+  },
+  fecha: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 2,
   },
   direccion: {
-    fontSize: 14,
-    color: "#666",
+    fontSize: 13,
+    color: colors.textMuted,
     marginTop: 2,
   },
   inscripto: {
-    fontSize: 14,
-    color: "#2e7d32",
-    marginTop: 4,
-    fontWeight: "600",
+    fontSize: 12,
+    color: colors.primaryDark,
+    fontWeight: "700",
   },
   creadorFila: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 4,
+    marginTop: spacing.sm,
+  },
+  creadorTexto: {
+    fontSize: 12,
+    color: colors.textMuted,
   },
   avatarCreador: {
     width: 18,
@@ -217,57 +261,94 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   avatarCreadorPlaceholder: {
-    backgroundColor: "#2e7d32",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarCreadorTexto: {
-    color: "#fff",
+    color: colors.white,
     fontSize: 10,
     fontWeight: "bold",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(15,23,42,0.45)",
     justifyContent: "center",
     alignItems: "center",
   },
   modalContent: {
-    width: "80%",
-    backgroundColor: "#fff",
-    padding: 20,
-    borderRadius: 12,
+    width: "85%",
+    backgroundColor: colors.card,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
     alignItems: "center",
+    ...shadow.card,
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 8,
-    paddingTop: 10,
+    ...typography.h2,
+    marginBottom: 4,
+    textAlign: "center",
   },
-  closeButton: {
-    marginTop: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: "#2e7d32",
-    borderRadius: 8,
+  modalTexto: {
+    fontSize: 14,
+    color: colors.text,
+    marginBottom: 2,
+    textAlign: "center",
   },
-  disabledButton: {
-    marginTop: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: "#9e9e9e",
-    borderRadius: 8,
+  botonPrimario: {
+    width: "100%",
+    marginTop: spacing.lg,
+    paddingVertical: 13,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
     alignItems: "center",
   },
-  inscriptoModal: {
-    marginTop: 12,
-    fontSize: 14,
-    color: "#2e7d32",
+  botonDanger: {
+    width: "100%",
+    marginTop: spacing.lg,
+    paddingVertical: 13,
+    backgroundColor: colors.danger,
+    borderRadius: radius.md,
+    alignItems: "center",
+  },
+  disabledButton: {
+    width: "100%",
+    marginTop: spacing.lg,
+    paddingVertical: 13,
+    backgroundColor: "#EDEEF1",
+    borderRadius: radius.md,
+    alignItems: "center",
+  },
+  botonTexto: {
+    color: colors.white,
+    fontWeight: "700",
+    fontSize: 15,
+  },
+  botonTextoNeutro: {
+    color: colors.textMuted,
+    fontWeight: "700",
+    fontSize: 15,
+  },
+  botonCerrar: {
+    width: "100%",
+    marginTop: spacing.sm,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  botonCerrarTexto: {
+    color: colors.textMuted,
     fontWeight: "600",
+    fontSize: 14,
+  },
+  inscriptoModal: {
+    marginTop: spacing.sm,
+    fontSize: 13,
+    color: colors.primaryDark,
+    fontWeight: "600",
+    textAlign: "center",
   },
   mapaContenedor: {
     width: "100%",
-    marginTop: 10,
+    marginTop: spacing.sm,
   },
 });

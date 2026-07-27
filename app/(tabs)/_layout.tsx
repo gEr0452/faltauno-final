@@ -1,8 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
+import { View } from "react-native";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { loadUserAsync } from "@/store/slices/authSlice";
+import { colors, radius } from "@/constants/faltauno-theme";
+
+function IconoTab({ name, focused, color }: { name: keyof typeof Ionicons.glyphMap; focused: boolean; color: string }) {
+  return (
+    <View
+      style={{
+        width: 40,
+        height: 32,
+        borderRadius: radius.pill,
+        backgroundColor: focused ? colors.primarySoft : "transparent",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Ionicons name={name} color={color} size={22} />
+    </View>
+  );
+}
 
 export default function Layout() {
   const dispatch = useAppDispatch();
@@ -24,17 +43,30 @@ export default function Layout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown: false, 
-        tabBarActiveTintColor: "#2e7d32", 
-        tabBarInactiveTintColor: "#777",
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: "#9AA0A6",
+        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarStyle: {
+          height: 62,
+          paddingTop: 6,
+          paddingBottom: 8,
+          borderTopWidth: 0,
+          backgroundColor: colors.card,
+          shadowColor: "#0F172A",
+          shadowOpacity: 0.06,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: -2 },
+          elevation: 8,
+        },
       }}
     >
       <Tabs.Screen
         name="home"
         options={{
           title: "Home",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" color={color} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <IconoTab name={focused ? "home" : "home-outline"} focused={focused} color={color} />
           ),
         }}
       />
@@ -42,8 +74,8 @@ export default function Layout() {
         name="crear"
         options={{
           title: "Crear",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="add-circle" color={color} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <IconoTab name={focused ? "add-circle" : "add-circle-outline"} focused={focused} color={color} />
           ),
         }}
       />
@@ -51,8 +83,8 @@ export default function Layout() {
         name="partidos"
         options={{
           title: "Partidos",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="football" color={color} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <IconoTab name={focused ? "football" : "football-outline"} focused={focused} color={color} />
           ),
         }}
       />
@@ -60,8 +92,8 @@ export default function Layout() {
         name="perfil"
         options={{
           title: "Perfil",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" color={color} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <IconoTab name={focused ? "person" : "person-outline"} focused={focused} color={color} />
           ),
         }}
       />

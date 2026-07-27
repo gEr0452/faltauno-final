@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View, ActivityIndicator } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { registerAsync, clearError } from '@/store/slices/authSlice';
+import { colors, radius, spacing, shadow, typography } from '@/constants/faltauno-theme';
 
 export default function SignupScreen() {
   const [nombre, setNombre] = useState('');
@@ -85,87 +86,94 @@ export default function SignupScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Registrarse</Text>
+      <Text style={styles.title}>Crear cuenta</Text>
+      <Text style={styles.subtitle}>Sumate a FaltaUno en un par de pasos</Text>
 
-      <TextInput
-        style={[styles.input, errors.nombre && styles.inputError]}
-        placeholder="Nombre completo"
-        placeholderTextColor="#999"
-        value={nombre}
-        onChangeText={(text) => {
-          setNombre(text);
-          if (errors.nombre) {
-            setErrors((prev) => ({ ...prev, nombre: undefined }));
-          }
-        }}
-        editable={!isLoading}
-      />
-      {errors.nombre && <Text style={styles.errorText}>{errors.nombre}</Text>}
+      <View style={styles.card}>
+        <TextInput
+          style={[styles.input, errors.nombre && styles.inputError]}
+          placeholder="Nombre completo"
+          placeholderTextColor={colors.textMuted}
+          value={nombre}
+          onChangeText={(text) => {
+            setNombre(text);
+            if (errors.nombre) {
+              setErrors((prev) => ({ ...prev, nombre: undefined }));
+            }
+          }}
+          editable={!isLoading}
+        />
+        {errors.nombre && <Text style={styles.errorText}>{errors.nombre}</Text>}
 
-      <TextInput
-        style={[styles.input, errors.email && styles.inputError]}
-        placeholder="Correo electrónico"
-        placeholderTextColor="#999"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={(text) => {
-          setEmail(text);
-          if (errors.email) {
-            setErrors((prev) => ({ ...prev, email: undefined }));
-          }
-        }}
-        editable={!isLoading}
-      />
-      {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+        <TextInput
+          style={[styles.input, errors.email && styles.inputError]}
+          placeholder="Correo electrónico"
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={(text) => {
+            setEmail(text);
+            if (errors.email) {
+              setErrors((prev) => ({ ...prev, email: undefined }));
+            }
+          }}
+          editable={!isLoading}
+        />
+        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
 
-      <TextInput
-        style={[styles.input, errors.password && styles.inputError]}
-        placeholder="Contraseña (mínimo 6 caracteres)"
-        placeholderTextColor="#999"
-        secureTextEntry
-        value={password}
-        onChangeText={(text) => {
-          setPassword(text);
-          if (errors.password) {
-            setErrors((prev) => ({ ...prev, password: undefined }));
-          }
-          // Si cambia la contraseña, también limpiar error de confirmación
-          if (errors.confirmPassword && text === confirmPassword) {
-            setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
-          }
-        }}
-        editable={!isLoading}
-      />
-      {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+        <TextInput
+          style={[styles.input, errors.password && styles.inputError]}
+          placeholder="Contraseña (mínimo 6 caracteres)"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry
+          value={password}
+          onChangeText={(text) => {
+            setPassword(text);
+            if (errors.password) {
+              setErrors((prev) => ({ ...prev, password: undefined }));
+            }
+            // Si cambia la contraseña, también limpiar error de confirmación
+            if (errors.confirmPassword && text === confirmPassword) {
+              setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+            }
+          }}
+          editable={!isLoading}
+        />
+        {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
 
-      <TextInput
-        style={[styles.input, errors.confirmPassword && styles.inputError]}
-        placeholder="Confirmar contraseña"
-        placeholderTextColor="#999"
-        secureTextEntry
-        value={confirmPassword}
-        onChangeText={(text) => {
-          setConfirmPassword(text);
-          if (errors.confirmPassword) {
-            setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
-          }
-        }}
-        editable={!isLoading}
-      />
-      {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
+        <TextInput
+          style={[styles.input, errors.confirmPassword && styles.inputError]}
+          placeholder="Confirmar contraseña"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry
+          value={confirmPassword}
+          onChangeText={(text) => {
+            setConfirmPassword(text);
+            if (errors.confirmPassword) {
+              setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+            }
+          }}
+          editable={!isLoading}
+        />
+        {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
 
-      <Pressable
-        style={[styles.registerButton, isLoading && styles.registerButtonDisabled]}
-        onPress={handleRegister}
-        disabled={isLoading}
-      >
-        {isLoading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.registerButtonText}>Registrarse</Text>
-        )}
-      </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.registerButton,
+            isLoading && styles.registerButtonDisabled,
+            pressed && styles.pressed,
+          ]}
+          onPress={handleRegister}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.registerButtonText}>Registrarse</Text>
+          )}
+        </Pressable>
+      </View>
 
       <Pressable
         style={styles.loginLink}
@@ -173,7 +181,7 @@ export default function SignupScreen() {
         disabled={isLoading}
       >
         <Text style={styles.loginText}>
-          ¿Ya tienes cuenta? <Text style={styles.loginTextBold}>Inicia sesión</Text>
+          ¿Ya tenés cuenta? <Text style={styles.loginTextBold}>Iniciá sesión</Text>
         </Text>
       </Pressable>
     </View>
@@ -183,65 +191,80 @@ export default function SignupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 40,
-    color: '#2e7d32',
+    ...typography.h1,
+    color: colors.primary,
+    marginBottom: 4,
+  },
+  subtitle: {
+    ...typography.body,
+    color: colors.textMuted,
+    marginBottom: spacing.xl,
+    textAlign: 'center',
+  },
+  card: {
+    width: '100%',
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    ...shadow.card,
   },
   input: {
     width: '100%',
     height: 50,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    marginBottom: 5,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: colors.border,
+    color: colors.text,
   },
   inputError: {
-    borderColor: '#c62828',
-    borderWidth: 2,
+    borderColor: colors.danger,
+    borderWidth: 1.5,
   },
   errorText: {
     width: '100%',
-    color: '#c62828',
+    color: colors.danger,
     fontSize: 12,
-    marginBottom: 10,
-    marginTop: -5,
+    marginBottom: spacing.sm,
+    marginTop: -4,
   },
   registerButton: {
     width: '100%',
     height: 50,
-    backgroundColor: '#2e7d32',
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: spacing.xs,
   },
   registerButtonDisabled: {
-    backgroundColor: '#9e9e9e',
+    backgroundColor: '#A5A5A5',
+  },
+  pressed: {
+    opacity: 0.85,
   },
   registerButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: '700',
   },
   loginLink: {
-    marginTop: 20,
+    marginTop: spacing.xl,
   },
   loginText: {
-    fontSize: 16,
-    color: '#666',
+    fontSize: 14,
+    color: colors.textMuted,
   },
   loginTextBold: {
-    color: '#2e7d32',
-    fontWeight: '600',
-    textDecorationLine: 'underline',
+    color: colors.primary,
+    fontWeight: '700',
   },
 });

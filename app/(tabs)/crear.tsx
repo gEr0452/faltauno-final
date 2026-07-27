@@ -15,6 +15,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { API_URL } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
 import MapaSelector, { MapaSelectorHandle } from "../../components/mapa-selector";
+import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 const POSICIONES = ["arquero", "defensor", "mediocampista", "delantero"] as const;
 
@@ -83,11 +84,11 @@ export default function Formulario() {
     if (!isAuthenticated || !usuario) {
       router.replace("/login");
     }
-  }, [isAuthenticated, usuario, router]); 
+  }, [isAuthenticated, usuario, router]);
 
   const formatearFecha = (date: Date): string => {
     const dias = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-    const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", 
+    const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
                    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     return `${dias[date.getDay()]} ${date.getDate()} de ${meses[date.getMonth()]}`;
   };
@@ -189,15 +190,18 @@ export default function Formulario() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitulo}>FaltaUno</Text>
-      </View>
-
       <View style={styles.content}>
+        <View style={styles.logoContenedor}>
+          <Text style={styles.logoEmoji}>⚽</Text>
+        </View>
         <Text style={styles.titulo}>¿Te falta uno?</Text>
+        <Text style={styles.subtitulo}>Organizá un partido y encontrá jugadores en minutos</Text>
 
-        <Pressable style={styles.boton} onPress={() => setModalVisible(true)}>
-          <Text style={styles.botonTexto}>Crear tu Partido</Text>
+        <Pressable
+          style={({ pressed }) => [styles.boton, pressed && styles.pressed]}
+          onPress={() => setModalVisible(true)}
+        >
+          <Text style={styles.botonTexto}>Crear tu partido</Text>
         </Pressable>
       </View>
 
@@ -209,11 +213,13 @@ export default function Formulario() {
       >
         <View style={styles.modalFondo}>
           <View style={styles.modalContenido}>
+          <Text style={styles.modalTitulo}>Nuevo partido</Text>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.label}>Cancha</Text>
             <TextInput
               style={styles.input}
               placeholder="Ej: Parque Central"
+              placeholderTextColor={colors.textMuted}
               value={cancha}
               onChangeText={setCancha}
             />
@@ -222,6 +228,7 @@ export default function Formulario() {
             <TextInput
               style={styles.input}
               placeholder="Ej: Belgrano"
+              placeholderTextColor={colors.textMuted}
               value={lugar}
               onChangeText={setLugar}
             />
@@ -347,6 +354,7 @@ export default function Formulario() {
             <TextInput
               style={styles.input}
               placeholder="Ej: 2"
+              placeholderTextColor={colors.textMuted}
               keyboardType="number-pad"
               value={jugadoresFaltantes}
               onChangeText={handleJugadoresChange}
@@ -391,12 +399,12 @@ export default function Formulario() {
 
             <View style={styles.botonesFila}>
               <Pressable
-                style={[
-                  styles.boton, 
+                style={({ pressed }) => [
                   styles.botonConfirmar,
-                  loading && styles.botonDisabled
+                  loading && styles.botonDisabled,
+                  pressed && styles.pressed,
                 ]}
-                onPress={crearPartido} // Llamada directa a la función
+                onPress={crearPartido}
                 disabled={loading}
               >
                 <Text style={styles.botonTexto}>
@@ -405,11 +413,11 @@ export default function Formulario() {
               </Pressable>
 
               <Pressable
-                style={[styles.boton, styles.botonDescartar]}
+                style={({ pressed }) => [styles.botonDescartar, pressed && styles.pressed]}
                 onPress={() => setModalVisible(false)}
                 disabled={loading}
               >
-                <Text style={styles.botonTexto}>Descartar</Text>
+                <Text style={styles.botonDescartarTexto}>Descartar</Text>
               </Pressable>
             </View>
           </View>
@@ -420,154 +428,188 @@ export default function Formulario() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    backgroundColor: "#2e7d32",
-    paddingVertical: 20,
-    alignItems: "center",
-  },
-  headerTitulo: {
-    color: "#fff",
-    fontSize: 24,
-    fontWeight: "bold",
-    letterSpacing: 1,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   content: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: spacing.xl,
+  },
+  logoContenedor: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.lg,
+  },
+  logoEmoji: {
+    fontSize: 36,
   },
   titulo: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#2e7d32",
-    marginBottom: 20,
+    ...typography.h1,
+    fontSize: 24,
+    textAlign: "center",
+    marginBottom: 6,
+  },
+  subtitulo: {
+    ...typography.body,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginBottom: spacing.xl,
   },
   boton: {
-    backgroundColor: "#2e7d32",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    paddingVertical: 15,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.md,
     alignItems: "center",
-    marginVertical: 8,
-    minWidth: 120,
+    minWidth: 200,
+    ...shadow.soft,
+  },
+  pressed: {
+    opacity: 0.85,
   },
   botonDisabled: {
-    backgroundColor: "#cccccc",
+    backgroundColor: "#B7BCC4",
   },
-  botonTexto: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  botonTexto: { color: colors.white, fontWeight: "700", fontSize: 16 },
   modalFondo: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(15,23,42,0.45)",
     justifyContent: "center",
     alignItems: "center",
   },
   modalContenido: {
-    backgroundColor: "#fff",
-    borderRadius: 15,
-    padding: 20,
-    width: "85%",
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    width: "88%",
     maxHeight: "85%",
-    elevation: 5,
+    ...shadow.card,
+  },
+  modalTitulo: {
+    ...typography.h2,
+    textAlign: "center",
+    marginBottom: spacing.sm,
   },
   label: {
-    fontWeight: "bold",
-    fontSize: 14,
-    color: "#2e7d32",
-    marginTop: 10,
-    marginBottom: 5,
+    fontWeight: "700",
+    fontSize: 13,
+    color: colors.primaryDark,
+    marginTop: spacing.sm,
+    marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 10,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: 12,
     fontSize: 14,
-    marginBottom: 10,
+    color: colors.text,
+    marginBottom: spacing.xs,
   },
   chipsFila: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 10,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: "#2e7d32",
+    borderColor: colors.border,
   },
   chipActivo: {
-    backgroundColor: "#2e7d32",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipTexto: {
-    color: "#2e7d32",
+    color: colors.text,
     fontSize: 13,
     fontWeight: "600",
   },
   chipTextoActivo: {
-    color: "#fff",
+    color: colors.white,
   },
   sugerenciasContenedor: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    marginTop: -6,
-    marginBottom: 10,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    marginTop: -2,
+    marginBottom: spacing.sm,
     overflow: "hidden",
   },
   sugerenciaItem: {
-    padding: 10,
+    padding: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.border,
   },
   sugerenciaTexto: {
     fontSize: 13,
-    color: "#333",
+    color: colors.text,
   },
   botonesFila: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 15,
+    marginTop: spacing.md,
+    gap: spacing.sm,
   },
   botonConfirmar: {
     flex: 1,
-    marginRight: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    alignItems: "center",
   },
   botonDescartar: {
     flex: 1,
-    backgroundColor: "#555",
-    marginLeft: 8,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    alignItems: "center",
+  },
+  botonDescartarTexto: {
+    color: colors.textMuted,
+    fontWeight: "700",
+    fontSize: 15,
   },
   pickerText: {
     fontSize: 14,
-    color: "#000",
+    color: colors.text,
     paddingVertical: 2,
   },
   iosPickerContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    marginTop: 5,
-    marginBottom: 10,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   iosPickerHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    padding: 15,
+    padding: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: "#e0e0e0",
-    backgroundColor: "#f5f5f5",
+    borderBottomColor: colors.border,
+    backgroundColor: colors.background,
   },
   iosPickerButton: {
     fontSize: 16,
-    color: "#2e7d32",
+    color: colors.primary,
     fontWeight: "600",
   },
   iosPickerButtonConfirm: {
-    color: "#2e7d32",
+    color: colors.primary,
   },
   iosPicker: {
     height: 200,
