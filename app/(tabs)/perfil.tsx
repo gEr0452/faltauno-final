@@ -6,7 +6,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import { API_URL } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { actualizarImagenAsync, logoutAsync } from "@/store/slices/authSlice";
+import { actualizarImagenAsync, actualizarPreferenciasAsync, logoutAsync } from "@/store/slices/authSlice";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 type Preferencias = {
@@ -80,21 +80,9 @@ export default function PerfilUsuario() {
     if (!usuarioRedux) return;
 
     try {
-      const response = await fetch(`${API_URL}/usuario/${usuarioRedux.id}/preferencias`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(preferencias),
-      });
-
-      if (response.ok) {
-        await cargarDatosUsuario();
-        setModalPref(false);
-        Alert.alert("Éxito", "Preferencias guardadas correctamente");
-      } else {
-        throw new Error("Error al guardar preferencias");
-      }
+      await dispatch(actualizarPreferenciasAsync({ usuarioId: usuarioRedux.id, ...preferencias })).unwrap();
+      setModalPref(false);
+      Alert.alert("Éxito", "Preferencias guardadas correctamente");
     } catch (error) {
       console.error("Error al guardar preferencias:", error);
       Alert.alert("Error", "No se pudieron guardar las preferencias");

@@ -31,9 +31,10 @@ type Props = {
   onInscribirse?: (tarjetaId: number) => Promise<void> | void;
   onDarseDeBaja?: (tarjetaId: number) => Promise<void> | void;
   currentUserId?: number;
+  coincideConPreferencias?: boolean;
 };
 
-export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUserId }: Props) {
+export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUserId, coincideConPreferencias }: Props) {
   const [modalVisible, setModalVisible] = useState(false);
   const estaInscrito = currentUserId != null && item.inscritos?.some((usuario) => usuario.id === currentUserId);
   const esCreador = currentUserId != null && item.usuarioId === currentUserId;
@@ -53,6 +54,9 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
           style={styles.thumbnail}
         />
         <View style={styles.infoContainer}>
+          {coincideConPreferencias && (
+            <Text style={styles.preferidoTexto}>✓ Coincide con tus preferencias</Text>
+          )}
           <View style={styles.badgeFila}>
             <View style={[styles.badge, !hayCupo && styles.badgeCompletado]}>
               <Text style={[styles.badgeTexto, !hayCupo && styles.badgeTextoCompletado]}>
@@ -225,6 +229,12 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontWeight: "600",
     marginBottom: 2,
+  },
+  preferidoTexto: {
+    fontSize: 11,
+    color: colors.primaryDark,
+    fontWeight: "700",
+    marginBottom: 3,
   },
   nombre: {
     ...typography.h3,

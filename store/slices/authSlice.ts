@@ -161,6 +161,39 @@ export const actualizarImagenAsync = createAsyncThunk(
   }
 );
 
+// Async thunk para actualizar las preferencias
+export const actualizarPreferenciasAsync = createAsyncThunk(
+  'auth/actualizarPreferencias',
+  async (
+    { usuarioId, diasDisponibles, horariosDisponibles, barriosPreferidos }: {
+      usuarioId: number;
+      diasDisponibles: string;
+      horariosDisponibles: string;
+      barriosPreferidos: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      const response = await fetch(`${API_URL}/usuario/${usuarioId}/preferencias`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ diasDisponibles, horariosDisponibles, barriosPreferidos }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return rejectWithValue(data.error || 'Error al actualizar preferencias');
+      }
+
+      await saveUserToStorage(data);
+      return data as Usuario;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Error al actualizar preferencias');
+    }
+  }
+);
+
 // Async thunk para logout
 export const logoutAsync = createAsyncThunk(
   'auth/logout',
@@ -235,6 +268,12 @@ const authSlice = createSlice({
     // Actualizar imagen
     builder
       .addCase(actualizarImagenAsync.fulfilled, (state, action: PayloadAction<Usuario>) => {
+        state.usuario = action.payload;
+      });
+
+    // Actualizar preferencias
+    builder
+      .addCase(actualizarPreferenciasAsync.fulfilled, (state, action: PayloadAction<Usuario>) => {
         state.usuario = action.payload;
       });
 

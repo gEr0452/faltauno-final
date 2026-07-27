@@ -37,6 +37,28 @@ type TarjetaType = {
   inscritos?: UsuarioInscrito[];
 };
 
+function tokenizarPreferencia(texto?: string): string[] {
+  return (texto ?? "")
+    .toLowerCase()
+    .split(/,|\/| y /i)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 2);
+}
+
+function coincideConPreferencias(
+  item: TarjetaType,
+  usuario: { barriosPreferidos?: string; diasDisponibles?: string } | null | undefined
+): boolean {
+  if (!usuario) return false;
+
+  const barrios = tokenizarPreferencia(usuario.barriosPreferidos);
+  const dias = tokenizarPreferencia(usuario.diasDisponibles);
+  const direccion = item.direccion?.toLowerCase() ?? "";
+  const fecha = item.fecha?.toLowerCase() ?? "";
+
+  return barrios.some((barrio) => direccion.includes(barrio)) || dias.some((dia) => fecha.includes(dia));
+}
+
 const POSICIONES = ["arquero", "defensor", "mediocampista", "delantero"] as const;
 const HORARIOS = [
   { valor: "manana", etiqueta: "Mañana" },
@@ -260,6 +282,7 @@ export default function Home() {
             onInscribirse={inscribirse}
             onDarseDeBaja={darseDeBaja}
             currentUserId={usuario?.id}
+            coincideConPreferencias={coincideConPreferencias(item, usuario)}
           />
         )}
         contentContainerStyle={styles.lista}
