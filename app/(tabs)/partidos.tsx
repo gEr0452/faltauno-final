@@ -160,14 +160,12 @@ export default function PartidosTab() {
     }
   }, [cargarDatos, usuario]);
 
-  // Recargar datos cuando vuelves a esta pantalla
   useFocusEffect(
     useCallback(() => {
       cargarDatos(false);
     }, [cargarDatos])
   );
 
-  // Función para pull-to-refresh
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     cargarDatos(false);
@@ -318,7 +316,7 @@ export default function PartidosTab() {
       const res = await fetch(`${API_URL}/tarjetas/${tarjetaSeleccionada}/desinscribir`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuarioId }),
+        body: JSON.stringify({ usuarioId, solicitanteId: usuario?.id }),
       });
 
       const data = await res.json().catch(() => null);
@@ -483,18 +481,20 @@ export default function PartidosTab() {
               <Text style={styles.itemInfo}>👥 Jugadores faltantes: {item.jugadoresFaltantes}</Text>
               <Text style={styles.itemInfo}>Creado por: {item.usuario}</Text>
               <View style={styles.botonesRow}>
-                <Pressable
-                  style={[
-                    styles.botonDarBaja,
-                    dandoseDeBajaId === item.id && styles.usuarioBajaButtonDisabled,
-                  ]}
-                  disabled={dandoseDeBajaId === item.id}
-                  onPress={() => darseDeBaja(item.id)}
-                >
-                  <Text style={styles.botonTexto}>
-                    {dandoseDeBajaId === item.id ? "Procesando..." : "Darse de baja"}
-                  </Text>
-                </Pressable>
+                {!esPartidoPasado(item.fechaHora) && (
+                  <Pressable
+                    style={[
+                      styles.botonDarBaja,
+                      dandoseDeBajaId === item.id && styles.usuarioBajaButtonDisabled,
+                    ]}
+                    disabled={dandoseDeBajaId === item.id}
+                    onPress={() => darseDeBaja(item.id)}
+                  >
+                    <Text style={styles.botonTexto}>
+                      {dandoseDeBajaId === item.id ? "Procesando..." : "Darse de baja"}
+                    </Text>
+                  </Pressable>
+                )}
                 {esPartidoPasado(item.fechaHora) && (
                   <Pressable
                     style={styles.botonVerInscritos}
