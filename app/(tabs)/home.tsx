@@ -15,6 +15,7 @@ import Tarjeta from "../../components/tarjeta";
 import { API_URL } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
+import { useDebounce } from "@/hooks/use-debounce";
 
 type UsuarioInscrito = {
   id: number;
@@ -72,7 +73,8 @@ export default function Home() {
   const [tarjetas, setTarjetas] = useState<TarjetaType[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // solo la primera carga (pantalla completa)
+  const [buscando, setBuscando] = useState(false); // al cambiar filtros (loader chico, no tapa nada)
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState("");
@@ -82,7 +84,12 @@ export default function Home() {
   const filtrosActivos = (searchText.trim() ? 1 : 0) + (posicionFiltro ? 1 : 0) + (horarioFiltro ? 1 : 0);
   const router = useRouter();
   const { usuario, isAuthenticated } = useAppSelector((state) => state.auth);
-  const cargandoRef = useRef(false);
+
+  // El texto se manda al backend recién cuando el usuario deja de escribir 400ms
+  const lugarDebounced = useDebounce(searchText.trim(), 400);
+
+  // Pedido en curso: si llega uno nuevo, se cancela el anterior (siempre gana el último)
+  const pedidoActualRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated || !usuario) {
@@ -90,63 +97,83 @@ export default function Home() {
     }
   }, [isAuthenticated, usuario, router]);
 
-  const fetchTarjetas = useCallback(async (paginaAPedir: number, { mostrarLoader = false, reemplazar = false } = {}) => {
-    if (cargandoRef.current) return;
-    cargandoRef.current = true;
+  const fetchTarjetas = useCallback(async (paginaAPedir: number, reemplazar: boolean) => {
+    pedidoActualRef.current?.abort();
+    const controller = new AbortController();
+    pedidoActualRef.current = controller;
 
     try {
-      if (mostrarLoader) {
-        setLoading(true);
-      }
-
       const params = new URLSearchParams({ page: String(paginaAPedir), limit: String(PAGE_SIZE) });
-      if (searchText.trim()) params.set("lugar", searchText.trim());
+      if (lugarDebounced) params.set("lugar", lugarDebounced);
       if (posicionFiltro) params.set("posicion", posicionFiltro);
       if (horarioFiltro) params.set("horario", horarioFiltro);
 
-      const res = await fetch(`${API_URL}/tarjetas?${params.toString()}`);
+      const res = await fetch(`${API_URL}/tarjetas?${params.toString()}`, { signal: controller.signal });
+      if (!res.ok) {
+        throw new Error("No se pudieron obtener los partidos");
+      }
       const data = await res.json();
 
       setTarjetas((prev) => (reemplazar ? data.items : [...prev, ...data.items]));
       setTotal(data.total);
       setPage(data.page);
     } catch (err) {
+      // Un pedido cancelado porque llegó otro más nuevo no es un error
+      if ((err as any)?.name === "AbortError") return;
       console.error(err);
       Alert.alert("Error", "No se pudieron obtener los partidos");
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
-      setRefreshing(false);
-      cargandoRef.current = false;
+      // Solo el pedido más reciente apaga los loaders
+      if (pedidoActualRef.current === controller) {
+        setLoading(false);
+        setBuscando(false);
+        setLoadingMore(false);
+        setRefreshing(false);
+      }
     }
-  }, [searchText, posicionFiltro, horarioFiltro]);
+  }, [lugarDebounced, posicionFiltro, horarioFiltro]);
 
-  // Cargar (o recargar) desde la página 1 cuando cambian los filtros
+  // Recargar desde la página 1 cuando cambian los filtros (el texto ya viene con debounce)
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      fetchTarjetas(1, { mostrarLoader: true, reemplazar: true });
-    }, 300);
-    return () => clearTimeout(timeout);
+    setBuscando(true);
+    fetchTarjetas(1, true);
   }, [fetchTarjetas]);
 
-  // Recargar datos cuando vuelves a esta pantalla
+  // Referencia a la última versión de fetchTarjetas, para usarla al volver a la pantalla
+  // sin que el foco se dispare de nuevo cada vez que cambia un filtro
+  const fetchTarjetasRef = useRef(fetchTarjetas);
+  useEffect(() => {
+    fetchTarjetasRef.current = fetchTarjetas;
+  }, [fetchTarjetas]);
+
+  // Recargar datos cuando volvés a esta pantalla (la primera vez ya carga el efecto de arriba)
+  const primerFocoRef = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      fetchTarjetas(1, { reemplazar: true });
-    }, [fetchTarjetas])
+      if (primerFocoRef.current) {
+        primerFocoRef.current = false;
+        return;
+      }
+      fetchTarjetasRef.current(1, true);
+    }, [])
   );
+
+  // Cancelar el pedido pendiente si se desmonta la pantalla
+  useEffect(() => {
+    return () => pedidoActualRef.current?.abort();
+  }, []);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    fetchTarjetas(1, { reemplazar: true });
+    fetchTarjetas(1, true);
   }, [fetchTarjetas]);
 
   const cargarSiguientePagina = useCallback(() => {
-    if (loadingMore || tarjetas.length >= total) return;
+    if (loadingMore || buscando || refreshing || tarjetas.length >= total) return;
     setLoadingMore(true);
-    fetchTarjetas(page + 1, {});
-  }, [loadingMore, tarjetas.length, total, page, fetchTarjetas]);
-
+    fetchTarjetas(page + 1, false);
+    }, [loadingMore, buscando, refreshing, tarjetas.length, total, page, fetchTarjetas]);
+  
   const inscribirse = async (tarjetaId: number) => {
     if (!usuario) return;
 
@@ -171,7 +198,7 @@ export default function Home() {
         throw new Error(data?.error ?? "Error al inscribirse al partido");
       }
 
-      await fetchTarjetas(1, { reemplazar: true });
+      await fetchTarjetas(1, true);
       Alert.alert("¡Listo!", "Te has inscrito al partido.");
     } catch (err) {
       if (err instanceof Error && err.message.includes("creaste")) {
@@ -199,7 +226,7 @@ export default function Home() {
         throw new Error(data?.error ?? "Error al darse de baja del partido");
       }
 
-      await fetchTarjetas(1, { reemplazar: true });
+      await fetchTarjetas(1, true);
       Alert.alert("Listo", "Te diste de baja del partido.");
     } catch (err) {
       console.error(err);
@@ -229,6 +256,8 @@ export default function Home() {
           Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ""} {mostrarFiltros ? "▲" : "▼"}
         </Text>
       </Pressable>
+
+      {buscando && <ActivityIndicator size="small" color={colors.primary} style={styles.buscandoIndicador} />}
 
       {mostrarFiltros && (
         <>
@@ -292,10 +321,13 @@ export default function Home() {
         onEndReached={cargarSiguientePagina}
         onEndReachedThreshold={0.4}
         ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 10 }} /> : null}
+        keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <Text style={styles.emptyText}>
-            {searchText || posicionFiltro || horarioFiltro ? "No se encontraron partidos" : "No hay partidos disponibles"}
-          </Text>
+          buscando ? null : (
+            <Text style={styles.emptyText}>
+              {searchText || posicionFiltro || horarioFiltro ? "No se encontraron partidos" : "No hay partidos disponibles"}
+            </Text>
+          )
         }
       />
     </View>
@@ -348,6 +380,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+    buscandoIndicador: {
+    marginTop: spacing.sm,
   },
   filtrosToggleTexto: {
     color: colors.primaryDark,
