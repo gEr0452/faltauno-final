@@ -20,7 +20,14 @@ type Tarjeta = {
   posicionFaltante?: string | null;
 };
 
-export default function Partidos({ item }: { item: Tarjeta }) {
+type PartidosProps = {
+  item: Tarjeta;
+  rol?: "organizador" | "jugador"; // qué es el usuario en este partido
+  creadoPor?: string; // nombre del organizador (solo cuando el usuario es jugador)
+  finalizado?: boolean; // el partido ya se jugó
+};
+
+export default function Partidos({ item, rol, creadoPor, finalizado }: PartidosProps) {
   const nombre = item.cancha ?? "Sin nombre";
   const direccion = item.lugar ?? "Sin dirección";
   const fecha = `${item.dia ?? ""} ${item.hora ?? ""}`.trim();
@@ -40,10 +47,25 @@ export default function Partidos({ item }: { item: Tarjeta }) {
       <Image source={imageSource} style={styles.image} />
 
       <View style={styles.info}>
-        <View style={[styles.badge, jugadores === 0 && styles.badgeCompletado]}>
-          <Text style={[styles.badgeTexto, jugadores === 0 && styles.badgeTextoCompletado]}>
-            {jugadores > 0 ? `${jugadores} jugador${jugadores > 1 ? "es" : ""}` : "Completado"}
-          </Text>
+        <View style={styles.badgesFila}>
+          {rol && (
+            <View style={[styles.badge, rol === "organizador" ? styles.badgeOrganizador : styles.badgeJugador]}>
+              <Text style={[styles.badgeTexto, rol === "organizador" ? styles.badgeTextoOrganizador : styles.badgeTextoJugador]}>
+                {rol === "organizador" ? "Organizás" : "Jugás"}
+              </Text>
+            </View>
+          )}
+          {finalizado ? (
+            <View style={[styles.badge, styles.badgeCompletado]}>
+              <Text style={[styles.badgeTexto, styles.badgeTextoCompletado]}>Finalizado</Text>
+            </View>
+          ) : (
+            <View style={[styles.badge, jugadores === 0 && styles.badgeCompletado]}>
+              <Text style={[styles.badgeTexto, jugadores === 0 && styles.badgeTextoCompletado]}>
+                {jugadores > 0 ? `${jugadores} jugador${jugadores > 1 ? "es" : ""}` : "Completado"}
+              </Text>
+            </View>
+          )}
         </View>
         <Text style={styles.nombre} numberOfLines={1}>{nombre}</Text>
         <Text style={styles.text} numberOfLines={1}>📍 {direccion}</Text>
@@ -51,6 +73,7 @@ export default function Partidos({ item }: { item: Tarjeta }) {
         {item.posicionFaltante && (
           <Text style={styles.posicion}>Buscan: {item.posicionFaltante.split(",").join(", ")}</Text>
         )}
+        {creadoPor && <Text style={styles.text}>Creado por: {creadoPor}</Text>}
       </View>
     </Pressable>
   );
@@ -78,13 +101,30 @@ const styles = StyleSheet.create({
   info: {
     flex: 1,
   },
+  badgesFila: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginBottom: 4,
+  },
   badge: {
     backgroundColor: colors.primarySoft,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radius.pill,
     alignSelf: "flex-start",
-    marginBottom: 4,
+  },
+  badgeOrganizador: {
+    backgroundColor: colors.primary,
+  },
+  badgeJugador: {
+    backgroundColor: "#E8EEF9",
+  },
+  badgeTextoOrganizador: {
+    color: colors.white,
+  },
+  badgeTextoJugador: {
+    color: "#3355AA",
   },
   badgeCompletado: {
     backgroundColor: "#F1F2F4",

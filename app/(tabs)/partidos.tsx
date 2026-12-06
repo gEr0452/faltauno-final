@@ -39,9 +39,15 @@ type TarjetaInscrita = {
   usuario?: string;
   usuarioId?: number;
   fechaHora?: string | null;
+  posicionFaltante?: string | null;
 };
 
-type Modo = "creados" | "inscritos";
+// Una sola lista con los partidos que organizás y en los que jugás
+type ItemLista =
+  | { clave: string; rol: "organizador"; partido: Tarjeta }
+  | { clave: string; rol: "jugador"; partido: TarjetaInscrita };
+
+type Filtro = "todos" | "organizador" | "jugador";
 type ModoModalInscritos = "gestionar" | "calificar";
 
 function esPartidoPasado(fechaHora?: string | null): boolean {
@@ -49,7 +55,7 @@ function esPartidoPasado(fechaHora?: string | null): boolean {
 }
 
 export default function PartidosTab() {
-  const [modo, setModo] = useState<Modo>("creados");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
   const [tarjetas, setTarjetas] = useState<Tarjeta[]>([]);
   const [tarjetasInscritas, setTarjetasInscritas] = useState<TarjetaInscrita[]>([]);
   const [loading, setLoading] = useState(true);
@@ -148,12 +154,12 @@ export default function PartidosTab() {
     }
   }, [usuario]);
 
-  const cargarDatos = useCallback((mostrarLoader = false) => {
-    if (modo === "creados") {
-      return fetchPartidos(mostrarLoader);
-    }
-    return fetchInscritos(mostrarLoader);
-  }, [modo, fetchPartidos, fetchInscritos]);
+  // Trae los partidos creados y los inscritos al mismo tiempo
+  const cargarDatos = useCallback(async (mostrarLoader = false) => {
+    if (mostrarLoader) setLoading(true);
+    await Promise.all([fetchPartidos(), fetchInscritos()]);
+    if (mostrarLoader) setLoading(false);
+  }, [fetchPartidos, fetchInscritos]);
 
   useEffect(() => {
     if (usuario) {
@@ -366,23 +372,40 @@ export default function PartidosTab() {
     }
   };
 
-  const tarjetasFiltradas = tarjetas.filter((tarjeta) => {
+  const coincideBusqueda = (partido: { cancha?: string; lugar?: string }) => {
     if (!searchText.trim()) return true;
     const busqueda = searchText.toLowerCase();
     return (
-      (tarjeta.cancha ?? "").toLowerCase().includes(busqueda) ||
-      (tarjeta.lugar ?? "").toLowerCase().includes(busqueda)
+      (partido.cancha ?? "").toLowerCase().includes(busqueda) ||
+      (partido.lugar ?? "").toLowerCase().includes(busqueda)
     );
-  });
+  };
 
-  const tarjetasInscritasFiltradas = tarjetasInscritas.filter((tarjeta) => {
-    if (!searchText.trim()) return true;
-    const busqueda = searchText.toLowerCase();
-    return (
-      (tarjeta.cancha ?? "").toLowerCase().includes(busqueda) ||
-      (tarjeta.lugar ?? "").toLowerCase().includes(busqueda)
-    );
-  });
+  // Orden: primero los próximos (el más cercano arriba), después los ya jugados (el más reciente arriba)
+  const ordenarPorFecha = (a: ItemLista, b: ItemLista) => {
+    const fechaA = a.partido.fechaHora ? new Date(a.partido.fechaHora).getTime() : Infinity;
+    const fechaB = b.partido.fechaHora ? new Date(b.partido.fechaHora).getTime() : Infinity;
+    const pasadoA = esPartidoPasado(a.partido.fechaHora);
+    const pasadoB = esPartidoPasado(b.partido.fechaHora);
+    if (pasadoA !== pasadoB) return pasadoA ? 1 : -1;
+    if (fechaA === fechaB) return 0; // también cubre dos partidos sin fecha
+    return pasadoA ? fechaB - fechaA : fechaA - fechaB;
+  };
+
+  const listaPartidos: ItemLista[] = [
+    ...tarjetas.map((partido): ItemLista => ({ clave: `org-${partido.id}`, rol: "organizador", partido })),
+    ...tarjetasInscritas.map((partido): ItemLista => ({ clave: `jug-${partido.id}`, rol: "jugador", partido })),
+  ]
+    .filter((item) => filtro === "todos" || item.rol === filtro)
+    .filter((item) => coincideBusqueda(item.partido))
+    .sort(ordenarPorFecha);
+
+  const textoListaVacia =
+    filtro === "organizador"
+      ? "No creaste ningún partido todavía"
+      : filtro === "jugador"
+        ? "No estás inscripto en ningún partido todavía"
+        : "Todavía no tenés partidos. Creá uno o inscribite desde Buscar";
 
   const partidoModalEsPasado = esPartidoPasado(partidoSeleccionado?.fechaHora ?? null);
 
@@ -409,113 +432,116 @@ export default function PartidosTab() {
       </View>
 
       <View style={styles.segmentado}>
-        <Pressable
-          style={[styles.chip, modo === "creados" && styles.chipActivo]}
-          onPress={() => setModo("creados")}
-        >
-          <Text style={[styles.chipTexto, modo === "creados" && styles.chipTextoActivo]}>
-            Creados
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.chip, modo === "inscritos" && styles.chipActivo]}
-          onPress={() => setModo("inscritos")}
-        >
-          <Text style={[styles.chipTexto, modo === "inscritos" && styles.chipTextoActivo]}>
-            Inscrito
-          </Text>
-        </Pressable>
+        {([
+          { valor: "todos", etiqueta: "Todos" },
+          { valor: "organizador", etiqueta: "Organizo" },
+          { valor: "jugador", etiqueta: "Juego" },
+        ] as const).map(({ valor, etiqueta }) => (
+          <Pressable
+            key={valor}
+            style={[styles.chip, filtro === valor && styles.chipActivo]}
+            onPress={() => setFiltro(valor)}
+          >
+            <Text style={[styles.chipTexto, filtro === valor && styles.chipTextoActivo]}>
+              {etiqueta}
+            </Text>
+          </Pressable>
+        ))}
       </View>
 
-      {modo === "creados" ? (
-        <FlatList
-          data={tarjetasFiltradas}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
+      <FlatList
+        data={listaPartidos}
+        keyExtractor={(item) => item.clave}
+        renderItem={({ item }) => {
+          const finalizado = esPartidoPasado(item.partido.fechaHora);
+
+          if (item.rol === "organizador") {
+            const partido = item.partido;
+            return (
+              <View style={styles.item}>
+                <Partidos
+                  rol="organizador"
+                  finalizado={finalizado}
+                  item={{
+                    id: partido.id,
+                    cancha: partido.cancha,
+                    lugar: partido.lugar,
+                    dia: partido.dia,
+                    hora: partido.hora,
+                    jugadoresFaltantes: partido.jugadoresFaltantes,
+                    usuarioId: partido.usuarioId,
+                    posicionFaltante: partido.posicionFaltante,
+                  }}
+                />
+                <View style={styles.botonesRow}>
+                  <Pressable
+                    style={styles.botonDarBaja}
+                    onPress={() => eliminarPartido(partido.id)}
+                  >
+                    <Text style={styles.botonTexto}>Eliminar Partido</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.botonVerInscritos}
+                    onPress={() => verInscritos(partido)}
+                  >
+                    <Text style={styles.botonTexto}>Ver Inscritos</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          }
+
+          const partido = item.partido;
+          return (
             <View style={styles.item}>
               <Partidos
+                rol="jugador"
+                finalizado={finalizado}
+                creadoPor={partido.usuario}
                 item={{
-                  id: item.id,
-                  cancha: item.cancha,
-                  lugar: item.lugar,
-                  dia: item.dia,
-                  hora: item.hora,
-                  jugadoresFaltantes: item.jugadoresFaltantes,
-                  usuarioId: item.usuarioId,
-                  imagen: item.imagen ? { uri: item.imagen } : require("../../assets/images/pelota.png"),
-                  posicionFaltante: item.posicionFaltante,
+                  id: partido.id,
+                  cancha: partido.cancha,
+                  lugar: partido.lugar,
+                  dia: partido.dia,
+                  hora: partido.hora,
+                  jugadoresFaltantes: partido.jugadoresFaltantes,
+                  usuarioId: partido.usuarioId,
+                  posicionFaltante: partido.posicionFaltante,
                 }}
               />
               <View style={styles.botonesRow}>
-                <Pressable
-                  style={styles.botonDarBaja}
-                  onPress={() => eliminarPartido(item.id)}
-                >
-                  <Text style={styles.botonTexto}>Eliminar Partido</Text>
-                </Pressable>
-                <Pressable
-                  style={styles.botonVerInscritos}
-                  onPress={() => verInscritos(item)}
-                >
-                  <Text style={styles.botonTexto}>Ver Inscritos</Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
-          contentContainerStyle={styles.lista}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-          }
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No creaste ningún partido todavía</Text>
-          }
-        />
-      ) : (
-        <FlatList
-          data={tarjetasInscritasFiltradas}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
-            <View style={styles.itemInscrito}>
-              <Text style={styles.itemTitulo}>{item.cancha}</Text>
-              <Text style={styles.itemInfo}>📍 {item.lugar}</Text>
-              <Text style={styles.itemInfo}>📅 {item.dia} 🕐 {item.hora}</Text>
-              <Text style={styles.itemInfo}>👥 Jugadores faltantes: {item.jugadoresFaltantes}</Text>
-              <Text style={styles.itemInfo}>Creado por: {item.usuario}</Text>
-              <View style={styles.botonesRow}>
-                {!esPartidoPasado(item.fechaHora) && (
+                {!finalizado && (
                   <Pressable
                     style={[
                       styles.botonDarBaja,
-                      dandoseDeBajaId === item.id && styles.usuarioBajaButtonDisabled,
+                      dandoseDeBajaId === partido.id && styles.usuarioBajaButtonDisabled,
                     ]}
-                    disabled={dandoseDeBajaId === item.id}
-                    onPress={() => darseDeBaja(item.id)}
+                    disabled={dandoseDeBajaId === partido.id}
+                    onPress={() => darseDeBaja(partido.id)}
                   >
                     <Text style={styles.botonTexto}>
-                      {dandoseDeBajaId === item.id ? "Procesando..." : "Darse de baja"}
+                      {dandoseDeBajaId === partido.id ? "Procesando..." : "Darse de baja"}
                     </Text>
                   </Pressable>
                 )}
-                {esPartidoPasado(item.fechaHora) && (
+                {finalizado && (
                   <Pressable
                     style={styles.botonVerInscritos}
-                    onPress={() => abrirCalificarInscritos(item)}
+                    onPress={() => abrirCalificarInscritos(partido)}
                   >
                     <Text style={styles.botonTexto}>Calificar</Text>
                   </Pressable>
                 )}
               </View>
             </View>
-          )}
-          contentContainerStyle={styles.lista}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-          }
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No estás inscripto en ningún partido todavía</Text>
-          }
-        />
-      )}
+          );
+        }}
+        contentContainerStyle={styles.lista}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
+        ListEmptyComponent={<Text style={styles.emptyText}>{textoListaVacia}</Text>}
+      />
 
       <Modal visible={modalVisible} animationType="slide" transparent>
         <View style={styles.modalFondo}>
@@ -661,24 +687,6 @@ const styles = StyleSheet.create({
   },
   item: {
     marginBottom: spacing.md,
-  },
-  itemInscrito: {
-    marginBottom: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    ...shadow.card,
-  },
-  itemTitulo: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.text,
-    marginBottom: 6,
-  },
-  itemInfo: {
-    fontSize: 13,
-    marginVertical: 2,
-    color: colors.textMuted,
   },
   emptyText: {
     textAlign: "center",
