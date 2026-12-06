@@ -11,6 +11,8 @@ import { colors, radius, spacing, shadow, typography } from "@/constants/faltaun
 type UsuarioInscrito = {
   id: number;
   nombre: string;
+  promedio?: number;
+  totalResenas?: number;
 };
 
 type Tarjeta = {
@@ -562,7 +564,14 @@ export default function PartidosTab() {
                 return (
                   <View key={persona.id} style={styles.usuarioBloque}>
                     <View style={styles.usuarioRow}>
-                      <Text style={styles.usuarioTexto}>{persona.nombre}</Text>
+                      <Text style={styles.usuarioTexto}>
+                        {persona.nombre}
+                        {!!persona.totalResenas && (
+                          <Text style={styles.usuarioRating}>
+                            {"  "}⭐ {(persona.promedio ?? 0).toFixed(1)} ({persona.totalResenas})
+                          </Text>
+                        )}
+                      </Text>
                       {modoModalInscritos === "gestionar" && (
                         <Pressable
                           style={[
@@ -761,6 +770,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.text,
     marginVertical: 5,
+  },
+  usuarioRating: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#b7791f",
   },
   usuarioRow: {
     flexDirection: "row",

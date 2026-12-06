@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -9,6 +9,15 @@ import { API_URL, urlImagen } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actualizarImagenAsync, actualizarPreferenciasAsync, logoutAsync } from "@/store/slices/authSlice";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
+import Estrellas from "../../components/estrellas";
+
+type Resena = {
+  id: number;
+  calificacion: number;
+  comentario?: string | null;
+  createdAt: string;
+  autor: { id: number; nombre: string; imagen?: string | null };
+};
 
 type Preferencias = {
   diasDisponibles: string;
@@ -27,6 +36,8 @@ export default function PerfilUsuario() {
   const [subiendoImagen, setSubiendoImagen] = useState(false);
   const [promedioResenas, setPromedioResenas] = useState(0);
   const [totalResenas, setTotalResenas] = useState(0);
+  const [resenas, setResenas] = useState<Resena[]>([]);
+  const [modalResenas, setModalResenas] = useState(false);
 
   const dispatch = useAppDispatch();
   const { usuario: usuarioRedux, isAuthenticated } = useAppSelector((state) => state.auth);
@@ -69,6 +80,7 @@ export default function PerfilUsuario() {
       const resenasData = await resenasResponse.json();
       setPromedioResenas(resenasData.promedio ?? 0);
       setTotalResenas(resenasData.total ?? 0);
+      setResenas(resenasData.resenas ?? []);
     } catch (error) {
       console.error("Error al cargar datos:", error);
       Alert.alert("Error", "No se pudo cargar la información del usuario");
@@ -206,6 +218,14 @@ export default function PerfilUsuario() {
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
 
+        <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]} onPress={() => setModalResenas(true)}>
+          <View style={styles.menuIcono}>
+            <Ionicons name="star-outline" size={20} color={colors.primary} />
+          </View>
+          <Text style={styles.menuTexto}>Ver mis reseñas ({totalResenas})</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+
         <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]} onPress={() => setModalPref(true)}>
           <View style={styles.menuIcono}>
             <Ionicons name="options-outline" size={20} color={colors.primary} />
@@ -219,6 +239,52 @@ export default function PerfilUsuario() {
         <Ionicons name="log-out-outline" size={18} color={colors.danger} />
         <Text style={styles.botonCerrarTexto}>Cerrar sesión</Text>
       </Pressable>
+
+      <Modal visible={modalResenas} animationType="slide" transparent onRequestClose={() => setModalResenas(false)}>
+        <View style={styles.modalFondo}>
+          <View style={styles.modalContenido}>
+            <Text style={styles.tituloModal}>Reseñas recibidas</Text>
+
+            <FlatList
+              data={resenas}
+              keyExtractor={(resena) => resena.id.toString()}
+              renderItem={({ item: resena }) => (
+                <View style={styles.resenaItem}>
+                  {resena.autor.imagen ? (
+                    <Image source={{ uri: urlImagen(resena.autor.imagen) }} style={styles.resenaAvatar} />
+                  ) : (
+                    <View style={[styles.resenaAvatar, styles.avatarPlaceholder]}>
+                      <Text style={styles.resenaAvatarTexto}>{resena.autor.nombre.charAt(0).toUpperCase()}</Text>
+                    </View>
+                  )}
+                  <View style={styles.resenaInfo}>
+                    <View style={styles.resenaCabecera}>
+                      <Text style={styles.resenaAutor} numberOfLines={1}>{resena.autor.nombre}</Text>
+                      <Text style={styles.resenaFecha}>
+                        {new Date(resena.createdAt).toLocaleDateString("es-AR")}
+                      </Text>
+                    </View>
+                    <Estrellas value={resena.calificacion} size={14} />
+                    {!!resena.comentario && <Text style={styles.resenaComentario}>{resena.comentario}</Text>}
+                  </View>
+                </View>
+              )}
+              ListEmptyComponent={
+                <Text style={styles.resenasVacio}>
+                  Todavía no te calificaron. Las reseñas aparecen después de jugar un partido.
+                </Text>
+              }
+            />
+
+            <Pressable
+              style={({ pressed }) => [styles.botonSecundario, styles.botonCerrarResenas, pressed && styles.pressed]}
+              onPress={() => setModalResenas(false)}
+            >
+              <Text style={styles.botonSecundarioTexto}>Cerrar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={modalPref} animationType="slide" transparent>
         {/* Sube el formulario cuando aparece el teclado */}
@@ -433,6 +499,57 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: radius.md,
     alignItems: "center",
+  },
+  resenaItem: {
+    flexDirection: "row",
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  resenaAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginRight: spacing.sm,
+  },
+  resenaAvatarTexto: {
+    color: colors.white,
+    fontWeight: "700",
+    fontSize: 15,
+  },
+  resenaInfo: {
+    flex: 1,
+  },
+  resenaCabecera: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  resenaAutor: {
+    fontWeight: "700",
+    fontSize: 14,
+    color: colors.text,
+    flex: 1,
+  },
+  resenaFecha: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginLeft: spacing.sm,
+  },
+  resenaComentario: {
+    fontSize: 13,
+    color: colors.text,
+    marginTop: 2,
+  },
+  resenasVacio: {
+    textAlign: "center",
+    color: colors.textMuted,
+    fontSize: 14,
+    paddingVertical: spacing.lg,
+  },
+  botonCerrarResenas: {
+    flex: 0,
+    marginTop: spacing.md,
   },
   botonSecundarioTexto: {
     color: colors.textMuted,

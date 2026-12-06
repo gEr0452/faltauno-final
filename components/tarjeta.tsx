@@ -21,6 +21,8 @@ export type TarjetaType = {
   usuario: string;
   usuarioId: number;
   usuarioImagen?: string | null;
+  usuarioPromedio?: number;
+  usuarioTotalResenas?: number;
   latitud?: number | null;
   longitud?: number | null;
   posicionFaltante?: string | null;
@@ -81,6 +83,11 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
               </View>
             )}
             <Text style={styles.creadorTexto}>Creado por {item.usuario}</Text>
+            {!!item.usuarioTotalResenas && (
+              <Text style={styles.creadorRating}>
+                ⭐ {(item.usuarioPromedio ?? 0).toFixed(1)} ({item.usuarioTotalResenas})
+              </Text>
+            )}
           </View>
         </View>
       </Pressable>
@@ -264,6 +271,12 @@ const styles = StyleSheet.create({
   creadorTexto: {
     fontSize: 12,
     color: colors.textMuted,
+  },
+  creadorRating: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#b7791f",
+    marginLeft: 6,
   },
   avatarCreador: {
     width: 18,
