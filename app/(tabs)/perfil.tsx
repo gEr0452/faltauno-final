@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
-import { API_URL } from "../../config/config";
+import { API_URL, urlImagen } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actualizarImagenAsync, actualizarPreferenciasAsync, logoutAsync } from "@/store/slices/authSlice";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
@@ -111,19 +111,14 @@ export default function PerfilUsuario() {
     try {
       setSubiendoImagen(true);
 
-      // Redimensionar para que la foto en base64 no sea pesada al guardarla
+      // Redimensionar para que el archivo que se sube no sea pesado
       const manipulado = await ImageManipulator.manipulateAsync(
         resultado.assets[0].uri,
         [{ resize: { width: 400 } }],
-        { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+        { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG }
       );
 
-      if (!manipulado.base64) {
-        throw new Error("No se pudo procesar la imagen");
-      }
-
-      const imagen = `data:image/jpeg;base64,${manipulado.base64}`;
-      await dispatch(actualizarImagenAsync({ usuarioId: usuarioRedux.id, imagen })).unwrap();
+      await dispatch(actualizarImagenAsync({ usuarioId: usuarioRedux.id, uri: manipulado.uri })).unwrap();
     } catch (error) {
       console.error("Error al actualizar la foto:", error);
       Alert.alert("Error", "No se pudo actualizar la foto de perfil");
@@ -173,7 +168,7 @@ export default function PerfilUsuario() {
       <View style={styles.tarjetaPerfil}>
         <Pressable style={styles.avatarContenedor} onPress={cambiarFoto} disabled={subiendoImagen}>
           {usuarioRedux.imagen ? (
-            <Image source={{ uri: usuarioRedux.imagen }} style={styles.avatar} />
+            <Image source={{ uri: urlImagen(usuarioRedux.imagen) }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>
               <Text style={styles.avatarPlaceholderTexto}>

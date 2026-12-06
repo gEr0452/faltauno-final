@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import MapaMarcador from "./mapa-marcador";
+import { urlImagen } from "../config/config";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
 export type TarjetaType = {
@@ -73,7 +74,7 @@ export default function Tarjeta({ item, onInscribirse, onDarseDeBaja, currentUse
           <Text style={styles.direccion} numberOfLines={1}>📍 {item.direccion}</Text>
           <View style={styles.creadorFila}>
             {item.usuarioImagen ? (
-              <Image source={{ uri: item.usuarioImagen }} style={styles.avatarCreador} />
+              <Image source={{ uri: urlImagen(item.usuarioImagen) }} style={styles.avatarCreador} />
             ) : (
               <View style={[styles.avatarCreador, styles.avatarCreadorPlaceholder]}>
                 <Text style={styles.avatarCreadorTexto}>{item.usuario?.charAt(0).toUpperCase() ?? "?"}</Text>

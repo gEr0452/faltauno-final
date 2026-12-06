@@ -139,12 +139,21 @@ export const loadUserAsync = createAsyncThunk(
 // Async thunk para actualizar la foto de perfil
 export const actualizarImagenAsync = createAsyncThunk(
   'auth/actualizarImagen',
-  async ({ usuarioId, imagen }: { usuarioId: number; imagen: string | null }, { rejectWithValue }) => {
+  async ({ usuarioId, uri }: { usuarioId: number; uri: string }, { rejectWithValue }) => {
     try {
+      // Se manda el archivo (multipart/form-data), no el base64 dentro del JSON
+      const formData = new FormData();
+      if (Platform.OS === 'web') {
+        const blob = await (await fetch(uri)).blob();
+        formData.append('imagen', blob, 'perfil.jpg');
+      } else {
+        formData.append('imagen', { uri, name: 'perfil.jpg', type: 'image/jpeg' } as any);
+      }
+
+      // Sin header Content-Type: fetch lo arma solo con el "boundary" del multipart
       const response = await fetch(`${API_URL}/usuario/${usuarioId}/imagen`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imagen }),
+        body: formData,
       });
 
       const data = await response.json();
@@ -289,4 +298,3 @@ const authSlice = createSlice({
 
 export const { clearError } = authSlice.actions;
 export default authSlice.reducer;
-

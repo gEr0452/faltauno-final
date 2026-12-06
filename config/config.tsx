@@ -11,6 +11,10 @@ function resolverApiUrl(): string {
   return `http://${host ?? IP_RESPALDO}:${PUERTO_BACKEND}`;
 }
 
-// Se arma automáticamente a partir de la IP que usa el propio servidor de Expo (Metro),
-// para no tener que hardcodear ni actualizar la IP a mano cada vez que cambia la red.
 export const API_URL = resolverApiUrl();
+
+
+export function urlImagen(ruta?: string | null): string | undefined {
+  if (!ruta) return undefined;
+  return ruta.startsWith("/") ? `${API_URL}${ruta}` : ruta;
+}
