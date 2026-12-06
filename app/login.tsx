@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState, useEffect } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View, ActivityIndicator } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View, ActivityIndicator, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { loginAsync, clearError } from '@/store/slices/authSlice';
@@ -61,72 +61,81 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.logoContenedor}>
-        <Text style={styles.logoEmoji}>⚽</Text>
-      </View>
-      <Text style={styles.title}>FaltaUno</Text>
-      <Text style={styles.subtitle}>Iniciá sesión para seguir jugando</Text>
-
-      <View style={styles.card}>
-        <TextInput
-          style={[styles.input, errors.email && styles.inputError]}
-          placeholder="Correo electrónico"
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={(text) => {
-            setEmail(text);
-            if (errors.email) {
-              setErrors((prev) => ({ ...prev, email: undefined }));
-            }
-          }}
-          editable={!isLoading}
-        />
-        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
-
-        <TextInput
-          style={[styles.input, errors.password && styles.inputError]}
-          placeholder="Contraseña"
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry
-          value={password}
-          onChangeText={(text) => {
-            setPassword(text);
-            if (errors.password) {
-              setErrors((prev) => ({ ...prev, password: undefined }));
-            }
-          }}
-          editable={!isLoading}
-        />
-        {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.loginButton,
-            isLoading && styles.loginButtonDisabled,
-            pressed && styles.pressed,
-          ]}
-          onPress={handleLogin}
-          disabled={isLoading}
+      {/* Sube el contenido cuando aparece el teclado y permite scrollear para ver todos los campos */}
+      <KeyboardAvoidingView style={styles.teclado} behavior="padding">
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          {isLoading ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <Text style={styles.loginButtonText}>Ingresar</Text>
-          )}
-        </Pressable>
-      </View>
+          <View style={styles.logoContenedor}>
+            <Text style={styles.logoEmoji}>⚽</Text>
+          </View>
+          <Text style={styles.title}>FaltaUno</Text>
+          <Text style={styles.subtitle}>Iniciá sesión para seguir jugando</Text>
 
-      <Pressable
-        style={styles.registerLink}
-        onPress={() => router.push('/signup')}
-        disabled={isLoading}
-      >
-        <Text style={styles.registerText}>
-          ¿No tenés cuenta? <Text style={styles.registerTextBold}>Registrate</Text>
-        </Text>
-      </Pressable>
+          <View style={styles.card}>
+            <TextInput
+              style={[styles.input, errors.email && styles.inputError]}
+              placeholder="Correo electrónico"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                if (errors.email) {
+                  setErrors((prev) => ({ ...prev, email: undefined }));
+                }
+              }}
+              editable={!isLoading}
+            />
+            {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+
+            <TextInput
+              style={[styles.input, errors.password && styles.inputError]}
+              placeholder="Contraseña"
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                if (errors.password) {
+                  setErrors((prev) => ({ ...prev, password: undefined }));
+                }
+              }}
+              editable={!isLoading}
+            />
+            {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.loginButton,
+                isLoading && styles.loginButtonDisabled,
+                pressed && styles.pressed,
+              ]}
+              onPress={handleLogin}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color={colors.white} />
+              ) : (
+                <Text style={styles.loginButtonText}>Ingresar</Text>
+              )}
+            </Pressable>
+          </View>
+
+          <Pressable
+            style={styles.registerLink}
+            onPress={() => router.push('/signup')}
+            disabled={isLoading}
+          >
+            <Text style={styles.registerText}>
+              ¿No tenés cuenta? <Text style={styles.registerTextBold}>Registrate</Text>
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -135,9 +144,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  teclado: {
+    flex: 1,
+  },
+  scroll: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
   },
   logoContenedor: {
     width: 72,

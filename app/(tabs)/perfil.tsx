@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -221,7 +221,8 @@ export default function PerfilUsuario() {
       </Pressable>
 
       <Modal visible={modalPref} animationType="slide" transparent>
-        <View style={styles.modalFondo}>
+        {/* Sube el formulario cuando aparece el teclado */}
+        <KeyboardAvoidingView style={styles.modalFondo} behavior="padding">
           <View style={styles.modalContenido}>
             <Text style={styles.tituloModal}>Preferencias</Text>
 
@@ -256,7 +257,7 @@ export default function PerfilUsuario() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
