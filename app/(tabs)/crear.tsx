@@ -136,14 +136,20 @@ export default function Formulario() {
       return;
     }
 
+    // Fecha elegida + hora elegida en un solo Date
+    const fechaHoraCombinada = new Date(fecha);
+    fechaHoraCombinada.setHours(hora.getHours(), hora.getMinutes(), 0, 0);
+
+    if (fechaHoraCombinada.getTime() <= Date.now()) {
+      Alert.alert("Error", "La fecha y hora del partido ya pasaron. Elegí un horario futuro.");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const diaFormateado = formatearFecha(fecha);
       const horaFormateada = formatearHora(hora);
-
-      const fechaHoraCombinada = new Date(fecha);
-      fechaHoraCombinada.setHours(hora.getHours(), hora.getMinutes(), 0, 0);
 
       const response = await fetch(`${API_URL}/partidos`, {
         method: "POST",
@@ -162,7 +168,10 @@ export default function Formulario() {
         }),
       });
 
-      if (!response.ok) throw new Error("Error al crear el partido");
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error ?? "No se pudo crear el partido");
+      }
 
       Alert.alert("Éxito", "¡Partido creado correctamente!");
 
@@ -178,7 +187,7 @@ export default function Formulario() {
       setModalVisible(false);
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "No se pudo crear el partido");
+      Alert.alert("Error", err instanceof Error ? err.message : "No se pudo crear el partido");
     } finally {
       setLoading(false);
     }

@@ -28,16 +28,13 @@ export default function Layout() {
   const dispatch = useAppDispatch();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const router = useRouter();
-  // Espacio que ocupa la barra de navegación del celular (gestos o botones) abajo de todo
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    // Cargar usuario guardado al iniciar
     dispatch(loadUserAsync());
   }, [dispatch]);
 
   useEffect(() => {
-    // Redirigir al login si no está autenticado
     if (!isAuthenticated) {
       router.replace("/login");
     }
