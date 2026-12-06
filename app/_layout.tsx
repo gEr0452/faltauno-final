@@ -2,12 +2,16 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
-import { Provider, useDispatch } from 'react-redux';
+import { Provider } from 'react-redux';
+import { useAppDispatch } from '@/store/hooks';
 import { store } from '@/store/store';
 import { useEffect } from 'react';
 import { loadUserAsync } from '@/store/slices/authSlice';
+import { LogBox } from 'react-native';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+
+LogBox.ignoreAllLogs();
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -15,10 +19,9 @@ export const unstable_settings = {
 
 function AppContent() {
   const colorScheme = useColorScheme();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
-    // Cargar usuario guardado al iniciar la app
     dispatch(loadUserAsync());
   }, [dispatch]);
 
