@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import Tarjeta from "../../components/tarjeta";
-import { API_URL } from "../../config/config";
+import { apiFetch } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -134,7 +134,7 @@ export default function Home() {
       if (posiciones.length > 0) params.set("posicion", posiciones.join(","));
       if (horarioFiltro) params.set("horario", horarioFiltro);
 
-      const res = await fetch(`${API_URL}/tarjetas?${params.toString()}`, { signal: controller.signal });
+      const res = await apiFetch(`/tarjetas?${params.toString()}`, { signal: controller.signal });
       if (!res.ok) {
         throw new Error("No se pudieron obtener los partidos");
       }
@@ -211,11 +211,8 @@ export default function Home() {
     }
 
     try {
-      const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/inscribir`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuarioId: usuario.id }),
-      });
+      // No se manda el id: el back sabe quién se inscribe por el token
+      const res = await apiFetch(`/tarjetas/${tarjetaId}/inscribir`, { method: "POST" });
 
       const data = await res.json().catch(() => null);
 
@@ -242,7 +239,7 @@ export default function Home() {
     if (!usuario) return;
 
     try {
-      const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/desinscribir`, {
+      const res = await apiFetch(`/tarjetas/${tarjetaId}/desinscribir`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usuarioId: usuario.id }),

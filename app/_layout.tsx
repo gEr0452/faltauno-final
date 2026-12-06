@@ -6,7 +6,8 @@ import { Provider } from 'react-redux';
 import { useAppDispatch } from '@/store/hooks';
 import { store } from '@/store/store';
 import { useEffect } from 'react';
-import { loadUserAsync } from '@/store/slices/authSlice';
+import { loadUserAsync, logoutAsync } from '@/store/slices/authSlice';
+import { setAlVencerSesion } from '@/config/sesion';
 import { LogBox } from 'react-native';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -22,7 +23,11 @@ function AppContent() {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    // Si el back responde 401 (token vencido o inválido), se cierra la sesión
+    // y las pantallas redirigen solas al login
+    setAlVencerSesion(() => dispatch(logoutAsync()));
     dispatch(loadUserAsync());
+    return () => setAlVencerSesion(null);
   }, [dispatch]);
 
   return (

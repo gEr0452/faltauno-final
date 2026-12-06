@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { API_URL } from '../../config/config';
+import { apiFetch } from '../../config/config';
+import { setToken } from '../../config/sesion';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -70,12 +71,35 @@ const removeUserFromStorage = async () => {
   }
 };
 
+// Guardar, leer y borrar el token de sesión (JWT) en almacenamiento seguro
+const CLAVE_TOKEN = 'token';
+
+const saveTokenToStorage = async (token: string) => {
+  if (Platform.OS === 'web') {
+    localStorage.setItem(CLAVE_TOKEN, token);
+  } else {
+    await SecureStore.setItemAsync(CLAVE_TOKEN, token);
+  }
+};
+
+const loadTokenFromStorage = async (): Promise<string | null> => {
+  return Platform.OS === 'web' ? localStorage.getItem(CLAVE_TOKEN) : await SecureStore.getItemAsync(CLAVE_TOKEN);
+};
+
+const removeTokenFromStorage = async () => {
+  if (Platform.OS === 'web') {
+    localStorage.removeItem(CLAVE_TOKEN);
+  } else {
+    await SecureStore.deleteItemAsync(CLAVE_TOKEN);
+  }
+};
+
 // Async thunk para login
 export const loginAsync = createAsyncThunk(
   'auth/login',
   async ({ correo, password }: { correo: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_URL}/auth/login`, {
+      const response = await apiFetch('/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo, password }),
@@ -87,6 +111,9 @@ export const loginAsync = createAsyncThunk(
         return rejectWithValue(data.error || 'Error al iniciar sesión');
       }
 
+      // El back devuelve el usuario y el token de sesión
+      setToken(data.token);
+      await saveTokenToStorage(data.token);
       await saveUserToStorage(data.usuario);
       return data.usuario;
     } catch (error: any) {
@@ -100,7 +127,7 @@ export const registerAsync = createAsyncThunk(
   'auth/register',
   async ({ nombre, correo, password }: { nombre: string; correo: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await fetch(`${API_URL}/auth/register`, {
+      const response = await apiFetch('/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nombre, correo, password }),
@@ -112,6 +139,8 @@ export const registerAsync = createAsyncThunk(
         return rejectWithValue(data.error || 'Error al registrar usuario');
       }
 
+      setToken(data.token);
+      await saveTokenToStorage(data.token);
       await saveUserToStorage(data.usuario);
       return data.usuario;
     } catch (error: any) {
@@ -126,9 +155,12 @@ export const loadUserAsync = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const usuario = await loadUserFromStorage();
-      if (!usuario) {
-        return rejectWithValue('No hay usuario guardado');
+      const token = await loadTokenFromStorage();
+      // Sin token no hay sesión válida (por ejemplo, una sesión guardada antes de usar JWT)
+      if (!usuario || !token) {
+        return rejectWithValue('No hay sesión guardada');
       }
+      setToken(token);
       return usuario;
     } catch (error: any) {
       return rejectWithValue(error.message || 'Error al cargar usuario');
@@ -151,7 +183,7 @@ export const actualizarImagenAsync = createAsyncThunk(
       }
 
       // Sin header Content-Type: fetch lo arma solo con el "boundary" del multipart
-      const response = await fetch(`${API_URL}/usuario/${usuarioId}/imagen`, {
+      const response = await apiFetch(`/usuario/${usuarioId}/imagen`, {
         method: 'PUT',
         body: formData,
       });
@@ -183,7 +215,7 @@ export const actualizarPreferenciasAsync = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      const response = await fetch(`${API_URL}/usuario/${usuarioId}/preferencias`, {
+      const response = await apiFetch(`/usuario/${usuarioId}/preferencias`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ diasDisponibles, horariosDisponibles, barriosPreferidos }),
@@ -208,6 +240,8 @@ export const logoutAsync = createAsyncThunk(
   'auth/logout',
   async (_, { rejectWithValue }) => {
     try {
+      setToken(null);
+      await removeTokenFromStorage();
       await removeUserFromStorage();
       return true;
     } catch (error: any) {

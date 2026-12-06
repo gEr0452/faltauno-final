@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
-import { API_URL, urlImagen } from "../../config/config";
+import { apiFetch, urlImagen } from "../../config/config";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { actualizarImagenAsync, actualizarPreferenciasAsync, logoutAsync } from "@/store/slices/authSlice";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
@@ -68,7 +68,7 @@ export default function PerfilUsuario() {
     if (!usuarioRedux) return;
 
     try {
-      const userResponse = await fetch(`${API_URL}/usuario/${usuarioRedux.id}`);
+      const userResponse = await apiFetch(`/usuario/${usuarioRedux.id}`);
       const userData = await userResponse.json();
       setPreferencias({
         diasDisponibles: userData.diasDisponibles || "",
@@ -76,7 +76,7 @@ export default function PerfilUsuario() {
         barriosPreferidos: userData.barriosPreferidos || ""
       });
 
-      const resenasResponse = await fetch(`${API_URL}/usuario/${usuarioRedux.id}/resenas`);
+      const resenasResponse = await apiFetch(`/usuario/${usuarioRedux.id}/resenas`);
       const resenasData = await resenasResponse.json();
       setPromedioResenas(resenasData.promedio ?? 0);
       setTotalResenas(resenasData.total ?? 0);

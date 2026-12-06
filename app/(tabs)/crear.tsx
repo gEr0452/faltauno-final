@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { API_URL } from "../../config/config";
+import { apiFetch } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
 import MapaSelector, { MapaSelectorHandle } from "../../components/mapa-selector";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
@@ -151,7 +151,7 @@ export default function Formulario() {
       const diaFormateado = formatearFecha(fecha);
       const horaFormateada = formatearHora(hora);
 
-      const response = await fetch(`${API_URL}/partidos`, {
+      const response = await apiFetch(`/partidos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -160,7 +160,6 @@ export default function Formulario() {
           dia: diaFormateado,
           hora: horaFormateada,
           jugadoresFaltantes: parseInt(jugadoresFaltantes),
-          usuarioId: usuario?.id,
           posicionFaltante: posicionesFaltantes.length > 0 ? posicionesFaltantes.join(",") : null,
           latitud,
           longitud,

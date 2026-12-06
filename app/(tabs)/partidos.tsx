@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import Partidos from "../../components/partidos";
 import Estrellas from "../../components/estrellas";
-import { API_URL } from "../../config/config";
+import { apiFetch } from "../../config/config";
 import { useAppSelector } from "@/store/hooks";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 
@@ -91,7 +91,7 @@ export default function PartidosTab() {
       }
 
       // Obtener solo los partidos creados por el usuario autenticado
-      const res = await fetch(`${API_URL}/usuario/${usuario.id}/partidos`);
+      const res = await apiFetch(`/usuario/${usuario.id}/partidos`);
       if (!res.ok) {
         throw new Error("No se pudieron obtener los partidos");
       }
@@ -137,7 +137,7 @@ export default function PartidosTab() {
         setLoading(true);
       }
 
-      const res = await fetch(`${API_URL}/usuario/${usuario.id}/tarjetas-inscritas`);
+      const res = await apiFetch(`/usuario/${usuario.id}/tarjetas-inscritas`);
       if (!res.ok) {
         throw new Error("No se pudieron obtener los partidos inscritos");
       }
@@ -192,7 +192,7 @@ export default function PartidosTab() {
         return;
       }
 
-      const res = await fetch(`${API_URL}/tarjetas/${tarjetaInfo.tarjetaId}/inscritos`);
+      const res = await apiFetch(`/tarjetas/${tarjetaInfo.tarjetaId}/inscritos`);
       if (!res.ok) {
         throw new Error("No se pudieron obtener los usuarios inscritos");
       }
@@ -215,7 +215,7 @@ export default function PartidosTab() {
     if (!usuario || !tarjetaInfo.partidoId) return;
 
     try {
-      const res = await fetch(`${API_URL}/tarjetas/${tarjetaInfo.id}/inscritos`);
+      const res = await apiFetch(`/tarjetas/${tarjetaInfo.id}/inscritos`);
       if (!res.ok) {
         throw new Error("No se pudieron obtener los participantes");
       }
@@ -252,11 +252,10 @@ export default function PartidosTab() {
 
     try {
       setEnviandoResenaId(receptorId);
-      const res = await fetch(`${API_URL}/resenas`, {
+      const res = await apiFetch(`/resenas`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          autorId: usuario.id,
           receptorId,
           partidoId: partidoSeleccionado.id,
           calificacion,
@@ -294,7 +293,7 @@ export default function PartidosTab() {
           style: "destructive",
           onPress: async () => {
             try {
-              const res = await fetch(`${API_URL}/partidos/${partidoId}`, {
+              const res = await apiFetch(`/partidos/${partidoId}`, {
                 method: "DELETE",
               });
 
@@ -322,10 +321,10 @@ export default function PartidosTab() {
 
     try {
       setProcesandoUsuarioId(usuarioId);
-      const res = await fetch(`${API_URL}/tarjetas/${tarjetaSeleccionada}/desinscribir`, {
+      const res = await apiFetch(`/tarjetas/${tarjetaSeleccionada}/desinscribir`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuarioId, solicitanteId: usuario?.id }),
+        body: JSON.stringify({ usuarioId }),
       });
 
       const data = await res.json().catch(() => null);
@@ -351,7 +350,7 @@ export default function PartidosTab() {
 
     try {
       setDandoseDeBajaId(tarjetaId);
-      const res = await fetch(`${API_URL}/tarjetas/${tarjetaId}/desinscribir`, {
+      const res = await apiFetch(`/tarjetas/${tarjetaId}/desinscribir`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usuarioId: usuario.id }),
