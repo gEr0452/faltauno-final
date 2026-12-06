@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { registerAsync, clearError } from '@/store/slices/authSlice';
 import { colors, radius, spacing, shadow, typography } from '@/constants/faltauno-theme';
@@ -85,7 +86,7 @@ export default function SignupScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Crear cuenta</Text>
       <Text style={styles.subtitle}>Sumate a FaltaUno en un par de pasos</Text>
 
@@ -184,7 +185,7 @@ export default function SignupScreen() {
           ¿Ya tenés cuenta? <Text style={styles.loginTextBold}>Iniciá sesión</Text>
         </Text>
       </Pressable>
-    </View>
+    </SafeAreaView>
   );
 }
 

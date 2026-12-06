@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { loadUserAsync } from "@/store/slices/authSlice";
 import { colors, radius } from "@/constants/faltauno-theme";
@@ -27,6 +28,8 @@ export default function Layout() {
   const dispatch = useAppDispatch();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const router = useRouter();
+  // Espacio que ocupa la barra de navegación del celular (gestos o botones) abajo de todo
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     // Cargar usuario guardado al iniciar
@@ -48,9 +51,9 @@ export default function Layout() {
         tabBarInactiveTintColor: "#9AA0A6",
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         tabBarStyle: {
-          height: 62,
+          height: 62 + insets.bottom,
           paddingTop: 6,
-          paddingBottom: 8,
+          paddingBottom: 8 + insets.bottom,
           borderTopWidth: 0,
           backgroundColor: colors.card,
           shadowColor: "#0F172A",

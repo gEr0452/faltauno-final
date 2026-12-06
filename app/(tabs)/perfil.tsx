@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -151,22 +152,22 @@ export default function PerfilUsuario() {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centrado]}>
+      <SafeAreaView style={[styles.container, styles.centrado]} edges={["top", "left", "right"]}>
         <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (!usuarioRedux || !isAuthenticated) {
     return (
-      <View style={[styles.container, styles.centrado]}>
+      <SafeAreaView style={[styles.container, styles.centrado]} edges={["top", "left", "right"]}>
         <Text style={styles.errorTexto}>Error al cargar el usuario</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <Text style={styles.headerTitulo}>Perfil</Text>
 
       <View style={styles.tarjetaPerfil}>
@@ -262,7 +263,7 @@ export default function PerfilUsuario() {
           </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 

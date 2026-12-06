@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState, useEffect } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { loginAsync, clearError } from '@/store/slices/authSlice';
 import { colors, radius, spacing, shadow, typography } from '@/constants/faltauno-theme';
@@ -59,7 +60,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.logoContenedor}>
         <Text style={styles.logoEmoji}>⚽</Text>
       </View>
@@ -126,7 +127,7 @@ export default function LoginScreen() {
           ¿No tenés cuenta? <Text style={styles.registerTextBold}>Registrate</Text>
         </Text>
       </Pressable>
-    </View>
+    </SafeAreaView>
   );
 }
 

@@ -10,6 +10,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import Tarjeta from "../../components/tarjeta";
 import { API_URL } from "../../config/config";
@@ -264,15 +265,15 @@ export default function Home() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+      <SafeAreaView style={[styles.container, { justifyContent: "center", alignItems: "center" }]} edges={["top", "left", "right"]}>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.cargandoTexto}>Cargando partidos...</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <Text style={styles.headerTitulo}>Buscar partidos</Text>
         <Text style={styles.headerSubtitulo}>Encontrá tu próximo partido</Text>
@@ -364,7 +365,7 @@ export default function Home() {
           )
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
