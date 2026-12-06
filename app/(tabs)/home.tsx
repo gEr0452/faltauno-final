@@ -13,9 +13,17 @@ import {
 import { useFocusEffect, useRouter } from "expo-router";
 import Tarjeta from "../../components/tarjeta";
 import { API_URL } from "../../config/config";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { colors, radius, spacing, shadow, typography } from "@/constants/faltauno-theme";
 import { useDebounce } from "@/hooks/use-debounce";
+import {
+  cargarFiltrosAsync,
+  guardarFiltros,
+  limpiarFiltros,
+  setLugar,
+  toggleHorario,
+  togglePosicion,
+} from "@/store/slices/filtrosSlice";
 
 type UsuarioInscrito = {
   id: number;
@@ -77,16 +85,33 @@ export default function Home() {
   const [buscando, setBuscando] = useState(false); // al cambiar filtros (loader chico, no tapa nada)
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchText, setSearchText] = useState("");
-  const [posicionFiltro, setPosicionFiltro] = useState<string | null>(null);
-  const [horarioFiltro, setHorarioFiltro] = useState<string | null>(null);
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
-  const filtrosActivos = (searchText.trim() ? 1 : 0) + (posicionFiltro ? 1 : 0) + (horarioFiltro ? 1 : 0);
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const { usuario, isAuthenticated } = useAppSelector((state) => state.auth);
+
+  // Los filtros viven en Redux: se mantienen al cambiar de pestaña y se guardan en el celular
+  const { lugar: searchText, posiciones, horario: horarioFiltro, cargados: filtrosCargados } =
+    useAppSelector((state) => state.filtros);
+  const filtrosActivos = (searchText.trim() ? 1 : 0) + posiciones.length + (horarioFiltro ? 1 : 0);
 
   // El texto se manda al backend recién cuando el usuario deja de escribir 400ms
   const lugarDebounced = useDebounce(searchText.trim(), 400);
+  // true mientras el usuario sigue escribiendo (todavía no pasó el debounce)
+  const textoPendiente = lugarDebounced !== searchText.trim();
+
+  // Leer los filtros guardados la primera vez
+  useEffect(() => {
+    if (!filtrosCargados) {
+      dispatch(cargarFiltrosAsync());
+    }
+  }, [filtrosCargados, dispatch]);
+
+  // Guardar los filtros cada vez que cambian (el texto, recién al dejar de escribir)
+  useEffect(() => {
+    if (!filtrosCargados) return;
+    guardarFiltros({ lugar: lugarDebounced, posiciones, horario: horarioFiltro });
+  }, [filtrosCargados, lugarDebounced, posiciones, horarioFiltro]);
 
   // Pedido en curso: si llega uno nuevo, se cancela el anterior (siempre gana el último)
   const pedidoActualRef = useRef<AbortController | null>(null);
@@ -105,7 +130,7 @@ export default function Home() {
     try {
       const params = new URLSearchParams({ page: String(paginaAPedir), limit: String(PAGE_SIZE) });
       if (lugarDebounced) params.set("lugar", lugarDebounced);
-      if (posicionFiltro) params.set("posicion", posicionFiltro);
+      if (posiciones.length > 0) params.set("posicion", posiciones.join(","));
       if (horarioFiltro) params.set("horario", horarioFiltro);
 
       const res = await fetch(`${API_URL}/tarjetas?${params.toString()}`, { signal: controller.signal });
@@ -131,13 +156,15 @@ export default function Home() {
         setRefreshing(false);
       }
     }
-  }, [lugarDebounced, posicionFiltro, horarioFiltro]);
+  }, [lugarDebounced, posiciones, horarioFiltro]);
 
-  // Recargar desde la página 1 cuando cambian los filtros (el texto ya viene con debounce)
+  // Recargar desde la página 1 cuando cambian los filtros.
+  // Espera a que se lean los filtros guardados y a que el usuario termine de escribir.
   useEffect(() => {
+    if (!filtrosCargados || textoPendiente) return;
     setBuscando(true);
     fetchTarjetas(1, true);
-  }, [fetchTarjetas]);
+  }, [fetchTarjetas, filtrosCargados, textoPendiente]);
 
   // Referencia a la última versión de fetchTarjetas, para usarla al volver a la pantalla
   // sin que el foco se dispare de nuevo cada vez que cambia un filtro
@@ -251,11 +278,18 @@ export default function Home() {
         <Text style={styles.headerSubtitulo}>Encontrá tu próximo partido</Text>
       </View>
 
-      <Pressable style={({ pressed }) => [styles.filtrosToggle, pressed && styles.pressed]} onPress={() => setMostrarFiltros((actual) => !actual)}>
-        <Text style={styles.filtrosToggleTexto}>
-          Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ""} {mostrarFiltros ? "▲" : "▼"}
-        </Text>
-      </Pressable>
+      <View style={styles.filtrosBarra}>
+        <Pressable style={({ pressed }) => [styles.filtrosToggle, pressed && styles.pressed]} onPress={() => setMostrarFiltros((actual) => !actual)}>
+          <Text style={styles.filtrosToggleTexto}>
+            Filtros{filtrosActivos > 0 ? ` (${filtrosActivos})` : ""} {mostrarFiltros ? "▲" : "▼"}
+          </Text>
+        </Pressable>
+        {filtrosActivos > 0 && (
+          <Pressable style={({ pressed }) => [styles.limpiarBoton, pressed && styles.pressed]} onPress={() => dispatch(limpiarFiltros())}>
+            <Text style={styles.limpiarTexto}>Limpiar filtros</Text>
+          </Pressable>
+        )}
+      </View>
 
       {buscando && <ActivityIndicator size="small" color={colors.primary} style={styles.buscandoIndicador} />}
 
@@ -267,7 +301,7 @@ export default function Home() {
             placeholderTextColor={colors.textMuted}
             style={styles.searchBar}
             value={searchText}
-            onChangeText={setSearchText}
+            onChangeText={(texto) => dispatch(setLugar(texto))}
           />
 
           <Text style={styles.filtroLabel}>Posición</Text>
@@ -275,10 +309,10 @@ export default function Home() {
             {POSICIONES.map((posicion) => (
               <Pressable
                 key={posicion}
-                style={[styles.chip, posicionFiltro === posicion && styles.chipActivo]}
-                onPress={() => setPosicionFiltro((actual) => (actual === posicion ? null : posicion))}
+                style={[styles.chip, posiciones.includes(posicion) && styles.chipActivo]}
+                onPress={() => dispatch(togglePosicion(posicion))}
               >
-                <Text style={[styles.chipTexto, posicionFiltro === posicion && styles.chipTextoActivo]}>
+                <Text style={[styles.chipTexto, posiciones.includes(posicion) && styles.chipTextoActivo]}>
                   {posicion}
                 </Text>
               </Pressable>
@@ -291,7 +325,7 @@ export default function Home() {
               <Pressable
                 key={valor}
                 style={[styles.chip, horarioFiltro === valor && styles.chipActivo]}
-                onPress={() => setHorarioFiltro((actual) => (actual === valor ? null : valor))}
+                onPress={() => dispatch(toggleHorario(valor))}
               >
                 <Text style={[styles.chipTexto, horarioFiltro === valor && styles.chipTextoActivo]}>
                   {etiqueta}
@@ -325,7 +359,7 @@ export default function Home() {
         ListEmptyComponent={
           buscando ? null : (
             <Text style={styles.emptyText}>
-              {searchText || posicionFiltro || horarioFiltro ? "No se encontraron partidos" : "No hay partidos disponibles"}
+              {filtrosActivos > 0 ? "No se encontraron partidos" : "No hay partidos disponibles"}
             </Text>
           )
         }
@@ -369,14 +403,28 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     color: colors.text,
   },
-  filtrosToggle: {
-    alignSelf: "flex-start",
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+  filtrosBarra: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginHorizontal: spacing.lg,
     marginTop: spacing.sm,
+  },
+  filtrosToggle: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
+  },
+  limpiarBoton: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+  },
+  limpiarTexto: {
+    color: colors.textMuted,
+    fontWeight: "600",
+    fontSize: 13,
+    textDecorationLine: "underline",
   },
   pressed: {
     opacity: 0.7,
