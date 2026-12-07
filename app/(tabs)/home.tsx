@@ -91,7 +91,6 @@ export default function Home() {
   const dispatch = useAppDispatch();
   const { usuario, isAuthenticated } = useAppSelector((state) => state.auth);
 
-  // Los filtros viven en Redux: se mantienen al cambiar de pestaña y se guardan en el celular
   const { lugar: searchText, posiciones, horario: horarioFiltro, cargados: filtrosCargados } =
     useAppSelector((state) => state.filtros);
   const filtrosActivos = (searchText.trim() ? 1 : 0) + posiciones.length + (horarioFiltro ? 1 : 0);
@@ -101,14 +100,12 @@ export default function Home() {
   // true mientras el usuario sigue escribiendo (todavía no pasó el debounce)
   const textoPendiente = lugarDebounced !== searchText.trim();
 
-  // Leer los filtros guardados la primera vez
   useEffect(() => {
     if (!filtrosCargados) {
       dispatch(cargarFiltrosAsync());
     }
   }, [filtrosCargados, dispatch]);
 
-  // Guardar los filtros cada vez que cambian (el texto, recién al dejar de escribir)
   useEffect(() => {
     if (!filtrosCargados) return;
     guardarFiltros({ lugar: lugarDebounced, posiciones, horario: horarioFiltro });
@@ -159,8 +156,6 @@ export default function Home() {
     }
   }, [lugarDebounced, posiciones, horarioFiltro]);
 
-  // Recargar desde la página 1 cuando cambian los filtros.
-  // Espera a que se lean los filtros guardados y a que el usuario termine de escribir.
   useEffect(() => {
     if (!filtrosCargados || textoPendiente) return;
     setBuscando(true);
@@ -186,7 +181,6 @@ export default function Home() {
     }, [])
   );
 
-  // Cancelar el pedido pendiente si se desmonta la pantalla
   useEffect(() => {
     return () => pedidoActualRef.current?.abort();
   }, []);

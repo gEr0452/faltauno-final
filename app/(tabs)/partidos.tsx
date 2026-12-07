@@ -91,7 +91,6 @@ export default function PartidosTab() {
         setLoading(true);
       }
 
-      // Obtener solo los partidos creados por el usuario autenticado
       const res = await apiFetch(`/usuario/${usuario.id}/partidos`);
       if (!res.ok) {
         throw new Error("No se pudieron obtener los partidos");
@@ -385,7 +384,6 @@ export default function PartidosTab() {
     );
   };
 
-  // Orden: primero los próximos (el más cercano arriba), después los ya jugados (el más reciente arriba)
   const ordenarPorFecha = (a: ItemLista, b: ItemLista) => {
     const fechaA = a.partido.fechaHora ? new Date(a.partido.fechaHora).getTime() : Infinity;
     const fechaB = b.partido.fechaHora ? new Date(b.partido.fechaHora).getTime() : Infinity;
@@ -548,7 +546,6 @@ export default function PartidosTab() {
       />
 
       <Modal visible={modalVisible} animationType="slide" transparent>
-        {/* Sube el modal cuando aparece el teclado (para escribir el comentario) */}
         <KeyboardAvoidingView style={styles.modalFondo} behavior="padding">
           <View style={styles.modalContenido}>
             <Text style={styles.modalTitulo}>

@@ -55,7 +55,6 @@ export default function PerfilUsuario() {
     }
   }, [usuarioRedux]);
 
-  // Recargar datos cuando vuelves a esta pantalla
   useFocusEffect(
     useCallback(() => {
       if (usuarioRedux) {
@@ -287,7 +286,6 @@ export default function PerfilUsuario() {
       </Modal>
 
       <Modal visible={modalPref} animationType="slide" transparent>
-        {/* Sube el formulario cuando aparece el teclado */}
         <KeyboardAvoidingView style={styles.modalFondo} behavior="padding">
           <View style={styles.modalContenido}>
             <Text style={styles.tituloModal}>Preferencias</Text>

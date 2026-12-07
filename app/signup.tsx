@@ -42,14 +42,12 @@ export default function SignupScreen() {
       confirmPassword?: string;
     } = {};
 
-    // Validar nombre
     if (!nombre.trim()) {
       newErrors.nombre = 'El nombre es obligatorio';
     } else if (nombre.trim().length < 2) {
       newErrors.nombre = 'El nombre debe tener al menos 2 caracteres';
     }
 
-    // Validar email
     if (!email.trim()) {
       newErrors.email = 'El correo electrónico es obligatorio';
     } else {
@@ -59,14 +57,12 @@ export default function SignupScreen() {
       }
     }
 
-    // Validar password
     if (!password) {
       newErrors.password = 'La contraseña es obligatoria';
     } else if (password.length < 6) {
       newErrors.password = 'La contraseña debe tener al menos 6 caracteres';
     }
 
-    // Validar confirmación de password
     if (!confirmPassword) {
       newErrors.confirmPassword = 'Debes confirmar la contraseña';
     } else if (password !== confirmPassword) {
@@ -87,7 +83,6 @@ export default function SignupScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Sube el contenido cuando aparece el teclado y permite scrollear para ver todos los campos */}
       <KeyboardAvoidingView style={styles.teclado} behavior="padding">
         <ScrollView
           contentContainerStyle={styles.scroll}

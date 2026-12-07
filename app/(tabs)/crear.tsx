@@ -136,7 +136,6 @@ export default function Formulario() {
       return;
     }
 
-    // Fecha elegida + hora elegida en un solo Date
     const fechaHoraCombinada = new Date(fecha);
     fechaHoraCombinada.setHours(hora.getHours(), hora.getMinutes(), 0, 0);
 
@@ -193,7 +192,6 @@ export default function Formulario() {
   };
 
   const handleJugadoresChange = (text: string) => {
-    // Solo permite números
     const numericValue = text.replace(/[^0-9]/g, "");
     setJugadoresFaltantes(numericValue);
   };
@@ -221,7 +219,6 @@ export default function Formulario() {
         animationType="slide"
         onRequestClose={() => setModalVisible(false)}
       >
-        {/* Sube el formulario cuando aparece el teclado */}
         <KeyboardAvoidingView style={styles.modalFondo} behavior="padding">
           <View style={styles.modalContenido}>
           <Text style={styles.modalTitulo}>Nuevo partido</Text>

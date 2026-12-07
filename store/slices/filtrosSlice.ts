@@ -22,7 +22,6 @@ const initialState: FiltrosState = {
 
 const CLAVE_STORAGE = 'filtrosHome';
 
-// Guardar los filtros en el celular para que sigan al cerrar y abrir la app
 export const guardarFiltros = async (filtros: FiltrosGuardados) => {
   try {
     const json = JSON.stringify(filtros);
@@ -36,7 +35,6 @@ export const guardarFiltros = async (filtros: FiltrosGuardados) => {
   }
 };
 
-// Leer los filtros guardados al abrir la app
 export const cargarFiltrosAsync = createAsyncThunk('filtros/cargar', async () => {
   const json = Platform.OS === 'web'
     ? localStorage.getItem(CLAVE_STORAGE)
@@ -51,14 +49,12 @@ const filtrosSlice = createSlice({
     setLugar: (state, action: PayloadAction<string>) => {
       state.lugar = action.payload;
     },
-    // Agrega la posición si no estaba, o la saca si ya estaba (selección múltiple)
     togglePosicion: (state, action: PayloadAction<string>) => {
       const posicion = action.payload;
       state.posiciones = state.posiciones.includes(posicion)
         ? state.posiciones.filter((p) => p !== posicion)
         : [...state.posiciones, posicion];
     },
-    // Selección única: tocar el mismo horario lo desactiva
     toggleHorario: (state, action: PayloadAction<string>) => {
       state.horario = state.horario === action.payload ? null : action.payload;
     },
@@ -81,7 +77,6 @@ const filtrosSlice = createSlice({
       .addCase(cargarFiltrosAsync.rejected, (state) => {
         state.cargados = true; // si falla la lectura, se arranca sin filtros
       })
-      // Al cerrar sesión se limpian los filtros (el próximo usuario arranca de cero)
       .addCase(logoutAsync.fulfilled, () => ({ ...initialState, cargados: true }));
   },
 });

@@ -28,7 +28,6 @@ const initialState: AuthState = {
   error: null,
 };
 
-// Guardar usuario en almacenamiento seguro
 const saveUserToStorage = async (usuario: Usuario) => {
   try {
     const usuarioJson = JSON.stringify(usuario);
@@ -42,7 +41,6 @@ const saveUserToStorage = async (usuario: Usuario) => {
   }
 };
 
-// Cargar usuario del almacenamiento
 const loadUserFromStorage = async (): Promise<Usuario | null> => {
   try {
     let usuarioJson: string | null = null;
@@ -58,7 +56,6 @@ const loadUserFromStorage = async (): Promise<Usuario | null> => {
   }
 };
 
-// Eliminar usuario del almacenamiento
 const removeUserFromStorage = async () => {
   try {
     if (Platform.OS === 'web') {
@@ -94,7 +91,6 @@ const removeTokenFromStorage = async () => {
   }
 };
 
-// Async thunk para login
 export const loginAsync = createAsyncThunk(
   'auth/login',
   async ({ correo, password }: { correo: string; password: string }, { rejectWithValue }) => {
@@ -111,7 +107,6 @@ export const loginAsync = createAsyncThunk(
         return rejectWithValue(data.error || 'Error al iniciar sesión');
       }
 
-      // El back devuelve el usuario y el token de sesión
       setToken(data.token);
       await saveTokenToStorage(data.token);
       await saveUserToStorage(data.usuario);
@@ -122,7 +117,6 @@ export const loginAsync = createAsyncThunk(
   }
 );
 
-// Async thunk para registro
 export const registerAsync = createAsyncThunk(
   'auth/register',
   async ({ nombre, correo, password }: { nombre: string; correo: string; password: string }, { rejectWithValue }) => {
@@ -149,14 +143,12 @@ export const registerAsync = createAsyncThunk(
   }
 );
 
-// Async thunk para cargar usuario guardado
 export const loadUserAsync = createAsyncThunk(
   'auth/loadUser',
   async (_, { rejectWithValue }) => {
     try {
       const usuario = await loadUserFromStorage();
       const token = await loadTokenFromStorage();
-      // Sin token no hay sesión válida (por ejemplo, una sesión guardada antes de usar JWT)
       if (!usuario || !token) {
         return rejectWithValue('No hay sesión guardada');
       }
@@ -168,7 +160,6 @@ export const loadUserAsync = createAsyncThunk(
   }
 );
 
-// Async thunk para actualizar la foto de perfil
 export const actualizarImagenAsync = createAsyncThunk(
   'auth/actualizarImagen',
   async ({ usuarioId, uri }: { usuarioId: number; uri: string }, { rejectWithValue }) => {
@@ -202,7 +193,6 @@ export const actualizarImagenAsync = createAsyncThunk(
   }
 );
 
-// Async thunk para actualizar las preferencias
 export const actualizarPreferenciasAsync = createAsyncThunk(
   'auth/actualizarPreferencias',
   async (
@@ -235,7 +225,6 @@ export const actualizarPreferenciasAsync = createAsyncThunk(
   }
 );
 
-// Async thunk para logout
 export const logoutAsync = createAsyncThunk(
   'auth/logout',
   async (_, { rejectWithValue }) => {
@@ -259,7 +248,6 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Login
     builder
       .addCase(loginAsync.pending, (state) => {
         state.isLoading = true;
@@ -278,7 +266,6 @@ const authSlice = createSlice({
         state.usuario = null;
       });
 
-    // Register
     builder
       .addCase(registerAsync.pending, (state) => {
         state.isLoading = true;
@@ -297,7 +284,6 @@ const authSlice = createSlice({
         state.usuario = null;
       });
 
-    // Load User
     builder
       .addCase(loadUserAsync.fulfilled, (state, action: PayloadAction<Usuario>) => {
         state.usuario = action.payload;
@@ -308,19 +294,16 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
       });
 
-    // Actualizar imagen
     builder
       .addCase(actualizarImagenAsync.fulfilled, (state, action: PayloadAction<Usuario>) => {
         state.usuario = action.payload;
       });
 
-    // Actualizar preferencias
     builder
       .addCase(actualizarPreferenciasAsync.fulfilled, (state, action: PayloadAction<Usuario>) => {
         state.usuario = action.payload;
       });
 
-    // Logout
     builder
       .addCase(logoutAsync.fulfilled, (state) => {
         state.usuario = null;

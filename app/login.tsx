@@ -30,7 +30,6 @@ export default function LoginScreen() {
   const validateForm = (): boolean => {
     const newErrors: { email?: string; password?: string } = {};
 
-    // Validar email
     if (!email.trim()) {
       newErrors.email = 'El correo electrónico es obligatorio';
     } else {
@@ -40,7 +39,6 @@ export default function LoginScreen() {
       }
     }
 
-    // Validar password
     if (!password) {
       newErrors.password = 'La contraseña es obligatoria';
     } else if (password.length < 6) {
@@ -61,7 +59,6 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Sube el contenido cuando aparece el teclado y permite scrollear para ver todos los campos */}
       <KeyboardAvoidingView style={styles.teclado} behavior="padding">
         <ScrollView
           contentContainerStyle={styles.scroll}
