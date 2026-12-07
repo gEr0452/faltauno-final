@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View, } from "react-native";
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import Partidos from "../../components/partidos";
@@ -70,6 +70,7 @@ export default function PartidosTab() {
   const [procesandoUsuarioId, setProcesandoUsuarioId] = useState<number | null>(null);
   const [dandoseDeBajaId, setDandoseDeBajaId] = useState<number | null>(null);
   const [calificaciones, setCalificaciones] = useState<Record<number, number>>({});
+  const [comentarios, setComentarios] = useState<Record<number, string>>({}); // comentario opcional por jugador
   const [enviandoResenaId, setEnviandoResenaId] = useState<number | null>(null);
   const [resenasEnviadas, setResenasEnviadas] = useState<Set<number>>(new Set());
   const [searchText, setSearchText] = useState("");
@@ -182,6 +183,7 @@ export default function PartidosTab() {
 
   const resetEstadoModal = () => {
     setCalificaciones({});
+    setComentarios({});
     setResenasEnviadas(new Set());
   };
 
@@ -259,6 +261,7 @@ export default function PartidosTab() {
           receptorId,
           partidoId: partidoSeleccionado.id,
           calificacion,
+          comentario: (comentarios[receptorId] ?? "").trim(),
         }),
       });
 
@@ -545,7 +548,8 @@ export default function PartidosTab() {
       />
 
       <Modal visible={modalVisible} animationType="slide" transparent>
-        <View style={styles.modalFondo}>
+        {/* Sube el modal cuando aparece el teclado (para escribir el comentario) */}
+        <KeyboardAvoidingView style={styles.modalFondo} behavior="padding">
           <View style={styles.modalContenido}>
             <Text style={styles.modalTitulo}>
               {modoModalInscritos === "gestionar"
@@ -557,6 +561,7 @@ export default function PartidosTab() {
                 Vas a poder calificar a los jugadores una vez que el partido haya pasado.
               </Text>
             )}
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {usuariosInscritos.length > 0 ? (
               usuariosInscritos.map((persona) => {
                 const yaCalificado = resenasEnviadas.has(persona.id);
@@ -590,6 +595,7 @@ export default function PartidosTab() {
                       yaCalificado ? (
                         <Text style={styles.yaCalificadoTexto}>✓ Ya calificado</Text>
                       ) : (
+                        <View>
                         <View style={styles.calificarFila}>
                           <Estrellas
                             value={calificaciones[persona.id] ?? 0}
@@ -608,6 +614,18 @@ export default function PartidosTab() {
                             </Text>
                           </Pressable>
                         </View>
+                        <TextInput
+                          style={styles.inputComentario}
+                          placeholder="Comentario (opcional)"
+                          placeholderTextColor={colors.textMuted}
+                          value={comentarios[persona.id] ?? ""}
+                          onChangeText={(texto) =>
+                            setComentarios((prev) => ({ ...prev, [persona.id]: texto }))
+                          }
+                          maxLength={200}
+                          multiline
+                        />
+                        </View>
                       )
                     )}
                   </View>
@@ -618,6 +636,7 @@ export default function PartidosTab() {
                 No hay usuarios inscritos aún
               </Text>
             )}
+            </ScrollView>
             <Pressable
               style={styles.botonCerrarModal}
               onPress={() => setModalVisible(false)}
@@ -625,7 +644,7 @@ export default function PartidosTab() {
               <Text style={styles.botonCerrarModalTexto}>Cerrar</Text>
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -737,6 +756,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(15,23,42,0.45)",
     justifyContent: "center",
     alignItems: "center",
+  },
+  inputComentario: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    marginTop: spacing.sm,
+    fontSize: 14,
+    color: colors.text,
+    minHeight: 40,
   },
   modalContenido: {
     backgroundColor: colors.card,
